@@ -1,0 +1,24 @@
+##### Secrets de token pour authentification Vault (optionnel/commenté)
+# Ces manifests créent des secrets Kubernetes contenant les tokens de service Vault auth.
+# Actuellement commentés ; activer si nécessaire pour l'authentification statique.
+# Format standard K8s pour injecter le token du SA dans un secret Kubernetes.
+
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: vault-auth-token
+#   namespace: kube-system
+#   annotations:
+#     kubernetes.io/service-account.name: vault-auth
+# type: kubernetes.io/service-account-token
+
+
+# ---
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: vault-auth-token-raft
+#   namespace: kube-system
+#   annotations:
+#     kubernetes.io/service-account.name: vault-auth-raft
+# type: kubernetes.io/service-account-token

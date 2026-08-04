@@ -1,0 +1,77 @@
+server:
+  serviceAccount:
+    name: vault-lab
+    automountServiceAccountToken: true
+  extraArgs: "-log-level=debug"
+  service:
+    enabled: true
+    type: ClusterIP
+
+  standalone:
+    enabled: true
+
+  # ha:
+  #   enabled: true
+  #   replicas: 0
+  #   raft:
+  #     enabled: true
+  #     setNodeId: true
+  #     config: |-
+  #       ui = true
+
+  #       listener "tcp" {
+  #         tls_disable = 1
+  #         address = "[::]:8200"
+  #         cluster_address = "[::]:8201"
+  #         telemetry {
+  #           unauthenticated_metrics_access = "true"
+  #         }
+  #       }
+
+  #       storage "raft" {
+  #         path    = "/vault/data"
+  #         node_id = "$(POD_NAME)"
+  #       }
+
+  #       service_registration "kubernetes" {}
+
+        
+    config: |-
+      ui = true
+
+      listener "tcp" {
+        tls_disable = 1
+        address = "[::]:8200"
+        cluster_address = "[::]:8201"
+        telemetry {
+          unauthenticated_metrics_access = "true"
+        }
+      }
+
+      storage "file" {
+        path = "/vault/data"
+      }
+
+      telemetry {
+        prometheus_retention_time = "30s"
+        disable_hostname = true
+      }
+
+  dataStorage:
+    enabled: true
+    size: 10Gi
+    mountPath: "/vault/data"
+    accessMode: ReadWriteOnce
+  
+
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+
+serverTelemetry:
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack
+    interval: 30s
+    scrapeTimeout: 10s

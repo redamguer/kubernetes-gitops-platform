@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: opensearch-cluster
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: 'https://opensearch-project.github.io/helm-charts'
+      chart: opensearch
+      targetRevision: 3.2.1
+      helm:
+        releaseName: opensearch-cluster
+        valueFiles:
+        - $values/platform-infra/monitoring/values-opensearch/cluster.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

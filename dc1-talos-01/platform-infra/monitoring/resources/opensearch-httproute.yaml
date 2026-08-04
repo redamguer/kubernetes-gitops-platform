@@ -1,0 +1,21 @@
+﻿apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    dns-internal: ""
+  name: opensearch-httproute
+spec:
+  hostnames:
+    - logs-dc1.example.com
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: monitoring-opensearch-dashboard-opensearch-dashboards
+          port: 5601

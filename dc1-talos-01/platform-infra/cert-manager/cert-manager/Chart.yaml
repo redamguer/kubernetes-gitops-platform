@@ -1,0 +1,11 @@
+##### Chart wrapper pour `cert-manager`
+# Ce fichier est un wrapper local du chart cert-manager; il référence la dépendance
+# officielle (jetstack). Ne modifiez la version qu'en connaissance de cause
+# (compatibilité avec les CRDs et le cluster).
+apiVersion: v2
+name: &name cert-manager
+version: &version v1.19.1
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://charts.jetstack.io

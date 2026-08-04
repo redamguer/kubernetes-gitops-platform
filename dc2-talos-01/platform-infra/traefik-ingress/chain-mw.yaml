@@ -1,0 +1,10 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: auth-chain
+  namespace: default
+spec:
+  chain:
+    middlewares:
+      - name: oidc
+      - name: opa-auth

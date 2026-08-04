@@ -1,0 +1,26 @@
+##### Valeurs du chart cert-manager (surcouche locale)
+# Ce fichier contient les valeurs appliquées au chart `cert-manager` fourni dans ce repo.
+# Ajustez ces valeurs selon l'environnement (dev / staging / prod).
+
+cert-manager:
+  # Installer les CRDs gérés par le chart (utile si vous n'avez pas installé les CRDs globalement)
+  crds:
+    enabled: true
+  # Noms de resolvers DNS utilisés comme récursifs lors des challenges DNS01
+  # Format : "ip:port,ip:port". Remplacez par des DNS internes si nécessaire.
+  dns01RecursiveNameservers: "8.8.8.8:53,1.1.1.1:53"
+  # Prometheus : activer si vous souhaitez exposer des metrics via PodMonitor
+  prometheus:
+    enabled: true
+    podmonitor:
+      enabled: true
+      prometheusInstance: monitoring-prometheus-stack
+  # Activer le support de Gateway API (si vous utilisez Gateway API dans le cluster)
+  config:
+    apiVersion: controller.config.cert-manager.io/v1alpha1
+    kind: ControllerConfiguration
+    enableGatewayAPI: true
+
+# Remarques :
+# - Si vous utilisez un webhook DNS (ex. gandi), vérifiez que les pods ont accès au backend
+#   DNS/API depuis le cluster et que le solver est correctement déployé et lié.

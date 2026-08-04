@@ -1,0 +1,7 @@
+apiVersion: v2
+name: &name fluent-bit
+version: &version 0.53.0
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://fluent.github.io/helm-charts

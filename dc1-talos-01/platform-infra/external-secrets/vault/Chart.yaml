@@ -1,0 +1,10 @@
+##### Chart pour Vault (backend secrets centralisé)
+# Déploie Vault qui stocke les secrets accessibles via ESO.
+# Vérifier la version en cas de migration (mises à jour peuvent affecter l'unseal/raft).
+apiVersion: v2
+name: &name vault
+version: &version 0.30.1
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://helm.releases.hashicorp.com

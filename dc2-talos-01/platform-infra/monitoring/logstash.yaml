@@ -1,0 +1,124 @@
+# apiVersion: logstash.k8s.elastic.co/v1alpha1
+# kind: Logstash
+# metadata:
+#   name: prod-logstash
+#   namespace: monitoring
+#   finalizers:
+#     # The default behaviour is foreground cascading deletion
+#     - resources-finalizer.argocd.argoproj.io
+# spec:
+#   version: 9.1.2
+#   count: 2
+#   elasticsearchRefs:
+#     - name: prod-elasticsearch
+#       namespace: monitoring
+#       clusterName: prod-elasticsearch
+#   services:
+#     - name: beats
+#       service:
+#         spec:
+#           ports:
+#             - name: beats
+#               port: 5044
+#               protocol: TCP
+#               targetPort: 5044
+#   podTemplate:
+#     spec:
+#       containers:
+#         - name: logstash
+#           env:
+#             - name: LOGSTASH_ES_PASSWORD
+#               valueFrom:
+#                 secretKeyRef:
+#                   name: prod-elasticsearch-es-elastic-user
+#                   key: elastic
+#           volumeMounts:
+#             - name: elastic-ca
+#               mountPath: /usr/share/logstash/config/certs
+#               readOnly: true
+#       volumes:
+#         - name: elastic-ca
+#           secret:
+#             secretName: prod-elasticsearch-es-http-ca-internal
+#   pipelines:
+#     - pipeline.id: main
+#       config.string: |
+#         input {
+#           beats {
+#             port => 5044
+#           }
+#         }
+
+#         filter {
+#           if [kubernetes][container][name] == "falco" {
+#             json {
+#               source => "message"      
+#               target => ""             
+#             }
+
+#             mutate {
+#               add_field => { "[@metadata][target_index]" => "falco-%{+YYYY.MM.dd}" }
+#             }
+#           }
+#           if [kubernetes][container][name] == "traefik" {
+#             json {
+#               source => "message"      
+#               target => "traefik"             
+#             }
+#           }
+#         }
+
+        
+
+
+#         output {
+#           if [@metadata][target_index] {
+#             elasticsearch {
+#               hosts => [ "https://prod-elasticsearch-es-http.monitoring.svc:9200" ]
+#               index => "%{[@metadata][target_index]}"
+#               user => "elastic"
+#               password => "${LOGSTASH_ES_PASSWORD}"
+#               ssl_certificate_authorities => ["/usr/share/logstash/config/certs/tls.crt"]
+#             }
+#             elasticsearch {
+#               hosts => [ "https://opensearch-cluster-master.monitoring.svc:9200" ]
+#               index => "%{[@metadata][target_index]}"
+#               user => "admin"
+#               password => "<CHANGE_ME>"
+#               ssl_verification_mode => "none"
+#             }
+#           }
+#           else if [fields][log_source] == "talos" {
+#             elasticsearch {
+#               hosts => [ "https://prod-elasticsearch-es-http.monitoring.svc:9200" ]
+#               index => "talos-%{+YYYY.MM.dd}"
+#               user => "elastic"
+#               password => "${LOGSTASH_ES_PASSWORD}"
+#               ssl_certificate_authorities => ["/usr/share/logstash/config/certs/tls.crt"]
+#             }
+#           }
+#           else if [kubernetes][namespace] == "kube-system" {
+#             elasticsearch {
+#               hosts => [ "https://prod-elasticsearch-es-http.monitoring.svc:9200" ]
+#               index => "k8s-system-%{+YYYY.MM.dd}"
+#               user => "elastic"
+#               password => "${LOGSTASH_ES_PASSWORD}"
+#               ssl_certificate_authorities => ["/usr/share/logstash/config/certs/tls.crt"]
+#             }
+#           }
+#           else if [kubernetes][namespace] == "monitoring" {
+#             null { }
+#           }
+#           else if [kubernetes][namespace] == "rook-ceph" {
+#             null { }
+#           }  
+#           else {
+#             elasticsearch {
+#               hosts => [ "https://prod-elasticsearch-es-http.monitoring.svc:9200" ]
+#               index => "apps-%{+YYYY.MM.dd}"
+#               user => "elastic"
+#               password => "${LOGSTASH_ES_PASSWORD}"
+#               ssl_certificate_authorities => ["/usr/share/logstash/config/certs/tls.crt"]
+#             }
+#           }
+#         }

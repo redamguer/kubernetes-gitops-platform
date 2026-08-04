@@ -1,0 +1,38 @@
+﻿## Patcher control plane - options réseau, etcd et OIDC
+## Ce patch s'applique aux machines control-plane via Talos patches.
+
+machine:
+  network:
+    interfaces:
+      - interface: eth0
+        dhcp: true
+        vip:
+          ip: 192.0.2.40   # VIP/API server virtual IP pour le control plane
+cluster:
+  etcd:
+    extraArgs:
+      listen-metrics-urls: http://0.0.0.0:2381  # expose metrics etcd
+  scheduler:
+    extraArgs:
+      bind-address: 0.0.0.0   # écoute sur toutes les interfaces
+  controllerManager:
+    extraArgs:
+      bind-address: 0.0.0.0
+  apiServer:
+    extraArgs:
+      # OIDC configuration pour integration avec Authentik (IdP)
+      oidc-client-id: kube-apiserver
+      oidc-issuer-url: https://authentik.example.com/application/o/kubernetes-dc1-talos-01/
+      oidc-username-claim: email
+      oidc-username-prefix: "oidc:"
+      oidc-groups-claim: groups
+      oidc-groups-prefix: "oidc:"
+---
+## TrustedRootsConfig - certificat racine pour valider l'issuer OIDC
+apiVersion: v1alpha1
+kind: TrustedRootsConfig
+name: oidc-authentik-ca-certificate
+certificates: |-
+  # Replace with your Identity Provider root CA certificate (PEM) when using OIDC.
+  # Example: sops -d talsecret.yaml and extract the Authentik CA, or use an ExternalSecret.
+  

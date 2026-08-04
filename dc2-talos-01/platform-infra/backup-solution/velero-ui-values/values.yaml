@@ -1,0 +1,10 @@
+service:
+  type: ClusterIP
+  port: 3000
+
+ingress:
+  enabled: false
+
+configuration:
+  general:
+    veleroNamespace: "disasterecovery"

@@ -1,0 +1,60 @@
+# apiVersion: elasticsearch.k8s.elastic.co/v1
+# kind: Elasticsearch
+# metadata:
+#   name: prod-elasticsearch
+#   namespace: monitoring
+#   finalizers:
+#     # The default behaviour is foreground cascading deletion
+#     - resources-finalizer.argocd.argoproj.io
+# spec:
+#   version: 9.1.2
+#   nodeSets:
+#     - name: masters
+#       count: 3
+#       config:
+#         node.roles: ["master"]
+#         node.store.allow_mmap: false
+#       podTemplate:
+#         spec:
+#           containers:
+#           - name: elasticsearch
+#             resources:
+#               requests:
+#                 cpu: 500m
+#                 memory: 1Gi
+#               limits:
+#                 cpu: "1"
+#                 memory: 2Gi
+#       volumeClaimTemplates:
+#       - metadata:
+#           name: elasticsearch-data
+#         spec:
+#           accessModes: ["ReadWriteOnce"]
+#           resources:
+#             requests:
+#               storage: 20Gi
+
+#     - name: data
+#       count: 3
+#       config:
+#         node.roles: ["data_hot", "data_content", "ingest"]
+#         node.store.allow_mmap: false
+#       podTemplate:
+#         spec:
+#           containers:
+#           - name: elasticsearch
+#             resources:
+#               requests:
+#                 cpu: "1"
+#                 memory: 2Gi
+#               limits:
+#                 cpu: "2"
+#                 memory: 4Gi
+#       volumeClaimTemplates:
+#       - metadata:
+#           name: elasticsearch-data
+#         spec:
+#           accessModes: ["ReadWriteOnce"]
+#           resources:
+#             requests:
+#               storage: 50Gi

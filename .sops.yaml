@@ -1,0 +1,6 @@
+# SOPS encryption rules.
+# Replace the placeholder below with your own age public key before decrypting
+# any SOPS-encrypted files:   age-keygen -o age.key
+creation_rules:
+  - age: >
+      age1<YOUR_AGE_PUBLIC_KEY>

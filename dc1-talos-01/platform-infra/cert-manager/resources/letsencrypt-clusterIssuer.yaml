@@ -1,0 +1,37 @@
+﻿##### ClusterIssuer Let's Encrypt (production)
+# Ce manifest crée un `ClusterIssuer` utilisé par `cert-manager` pour
+# obtenir des certificats via l'ACME provider Let's Encrypt.
+# IMPORTANT : les secrets d'API du provider DNS (ex : `gandi-credentials`)
+# ne doivent jamais être committés en clair. Utilisez SOPS / ExternalSecrets.
+
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    # Endpoint ACME de Let's Encrypt (production).
+    # Pour des tests utilisez : https://acme-staging-v02.api.letsencrypt.org/directory
+    server: https://acme-v02.api.letsencrypt.org/directory
+    # Email de contact pour l'enregistrement ACME (utilisé pour notifications/recouvrement)
+    email: admin@example.com
+    # Secret Kubernetes contenant la clé privée du compte ACME (générée par cert-manager)
+    privateKeySecretRef:
+      name: letsencrypt-prod
+    # Solver DNS01 : ici délégué à un webhook custom qui appelle le provider Gandi
+    solvers:
+    - dns01:
+        webhook:
+          # groupe et nom du solver fournis par le controller webhook (acme-dns webhook)
+          groupName: acme.bwolf.me
+          solverName: gandi
+          config:
+            # référence vers un secret contenant le PAT/API token utilisé par le solver
+            patSecretRef:
+              key: pat
+              name: gandi-credentials
+
+# Notes operateur :
+# - Vérifier que le webhook de solver (gandi) est déployé et possède les RBAC/networking nécessaires.
+# - Pour debug, activer les logs du controller cert-manager et vérifier les Challenge/Order objects.
+# - Pensez à configurer un ClusterIssuer distinct pour staging si vous automatisez des tests CI.

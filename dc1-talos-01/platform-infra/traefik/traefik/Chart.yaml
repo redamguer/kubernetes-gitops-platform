@@ -1,0 +1,13 @@
+# =====================================================
+# Traefik Helm Chart Wrapper
+# =====================================================
+# Wrapper chart for Traefik ingress controller v37.1.1
+# References the official Traefik Helm repository
+
+apiVersion: v2
+name: &name traefik
+version: &version 37.1.1
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://traefik.github.io/charts

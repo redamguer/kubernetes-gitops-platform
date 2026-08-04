@@ -1,0 +1,75 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: dc1-talos-01-appset
+spec:
+  # generators: Utilise un pattern 'matrix' pour combiner une liste de dépôts/revisions
+  # et les parcourir via le générateur 'git' qui itère les répertoires correspondant au path.
+  #
+  # Remarques opérateur :
+  # - Le premier generator 'list' contient des variables (repoURL, revision, repoPath)
+  #   injectées ensuite par le generator 'git'.
+  # - `repoPath` ici utilise un glob `dc1-talos-01/*/*/*` : cela produit une entrée
+  #   `path` différente pour chaque application trouvée sous ce chemin.
+  # - Tester localement la génération avec `argocd-util` si disponible pour valider les chemins.
+  generators:
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - repoURL: git@github.com:redamguer/kubernetes-gitops-platform.git
+                  revision: argo_refactor
+                  repoPath: dc1-talos-01/*/*/*
+          - git:
+              repoURL: '{{ repoURL }}'
+              revision: '{{ revision }}'
+              directories:
+                - path: '{{ repoPath }}'
+  # template: Définit le template d'Application ArgoCD qui sera instancié pour chaque 'path'
+  #
+  # Remarques opérateur :
+  # - Le nom de l'application est dérivé de la structure du chemin : `{{ path[2] }}-{{ path.basenameNormalized }}`
+  #   par ex. si path = `dc1-talos-01/platform-infra/traefik`, alors namespace=path[2]="platform-infra".
+  # - `destination.namespace` est défini dynamiquement à `{{ path[2] }}`. Vérifier que la hiérarchie
+  #   de dossiers suit la convention attendue (cluster / layer / app).
+  # - `source.path` = `{{ path }}` pointe vers le dossier contenant les manifests/Helm chart de l'app.
+  template:
+    metadata:
+      name: '{{ path[2] }}-{{ path.basenameNormalized }}'
+    spec:
+      project: default
+      source:
+        repoURL: '{{ repoURL }}'
+        targetRevision: '{{ revision }}'
+        path: '{{ path }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ path[2] }}'
+      # syncPolicy : automatisation du deploy avec options pour le comportement d'application
+      syncPolicy:
+        automated:
+          prune: false  # Ne supprime pas les ressources absentes du repo automatiquement
+        syncOptions:
+          - CreateNamespace=true                    # Crée la namespace cible si manquante
+          - ServerSideApply=true                    # Utilise Server-Side Apply pour les updates
+          - ApplyOutOfSyncOnly=true                 # N'applique que les ressources hors sync
+          - RespectIgnoreDifferences=true           # Respecte les règles ignoreDifferences si définies
+          - SkipDryRunOnMissingResource=true        # Evite l'échec si DryRun demande une ressource inexistante
+        retry:
+          limit: -1 # Infinite retries
+          backoff:
+            duration: 30s    # délai initial avant retry
+            factor: 2        # multiplicateur exponentiel
+            maxDuration: 5m  # délai maximum entre retries
+      # ignoreDifferences: Exemples commentés
+      # - Utiliser ignoreDifferences pour éviter que ArgoCD n'essaie de reconciler
+      #   des champs gérés par un opérateur externe (ex: Vault, Helm, Kustomize).
+      # - Exemple : ignorer des champs d'un StatefulSet `vault` dans namespace `external-secrets`.
+      # ignoreDifferences:
+      # - group: apps
+      #   kind: StatefulSet
+      #   name: vault
+      #   namespace: external-secrets
+      #   jsonPointers:
+      #     - /spec/template/spec/containers/0/env
+      #     - /spec/template/spec/containers/0/args

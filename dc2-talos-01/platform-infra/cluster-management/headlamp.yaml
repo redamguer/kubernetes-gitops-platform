@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: headlamp
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/headlamp/
+      chart: headlamp 
+      targetRevision: 0.38.0
+      helm:
+          releaseName: my-headlamp
+          valueFiles:
+          - $values/platform-infra/cluster-management/values/values.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true

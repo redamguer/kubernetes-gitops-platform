@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: velero-ui
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: https://helm.otwld.com/
+      chart: velero-ui
+      targetRevision: 0.14.0
+      helm:
+        valueFiles:
+          - $values/platform-infra/backup-solution/velero-ui-values/values.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: disasterecovery
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

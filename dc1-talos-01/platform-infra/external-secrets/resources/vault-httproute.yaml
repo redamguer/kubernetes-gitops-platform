@@ -1,0 +1,26 @@
+﻿##### HTTPRoute pour exposer Vault (optionnel/commenté)
+# Expose Vault via une route HTTPRoute (Gateway API) sur `vault.example.com`.
+# Actuellement commentée ; activer si vous souhaitez exposer l'interface Vault (UI, API) en externe.
+# Attention : restreindre l'accès à Vault (RBAC, authentification mTLS si possible).
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    dns-internal: ""
+  name: vault-httproute
+spec:
+  hostnames:
+    - vault-dc1.example.com
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: external-secrets-vault
+          port: 8200

@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rook-ceph
+  namespace: argocd
+spec:
+  project: platform-infra
+  source:
+    repoURL: https://charts.rook.io/release
+    chart: rook-ceph
+    targetRevision: v1.18.2
+    helm:
+      values: |
+        # -- Enable discovery daemon
+        enableDiscoveryDaemon: true
+        # -- Set the discovery daemon device discovery interval (default to 60m)
+        discoveryDaemonInterval: 10m
+        # -- Enable monitoring.
+        csi:
+          serviceMonitor:
+            # -- Enable ServiceMonitor for Ceph CSI drivers
+            enabled: true
+            # -- Service monitor scrape interval
+            interval: 10s
+        monitoring:
+          enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rook-ceph
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

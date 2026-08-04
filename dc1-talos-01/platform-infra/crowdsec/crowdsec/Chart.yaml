@@ -1,0 +1,12 @@
+##### Chart local pour CrowdSec
+# Ce fichier référence le chart officiel CrowdSec. Ne modifiez la version
+# du chart qu'après vérification de la compatibilité avec les valeurs localement
+# définies (TLS, persistence, plugins). Lors d'une mise à jour majeure, vérifier
+# les notes de release et les changements de schéma.
+apiVersion: v2
+name: &name crowdsec
+version: &version 0.19.5
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://crowdsecurity.github.io/helm-charts

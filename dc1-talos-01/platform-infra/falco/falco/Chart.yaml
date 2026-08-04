@@ -1,0 +1,7 @@
+apiVersion: v2
+name: &name falco
+version: &version 7.0.0
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://falcosecurity.github.io/charts

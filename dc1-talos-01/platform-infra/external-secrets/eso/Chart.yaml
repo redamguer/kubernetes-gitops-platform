@@ -1,0 +1,10 @@
+##### Chart pour External-Secrets Operator (ESO)
+# Déploie le contrôleur qui synchronise les secrets depuis Vault vers K8s.
+# NE modifiez la version que si vérification de compatibilité des CRDs (ExternalSecret, SecretStore, etc.).
+apiVersion: v2
+name: &name external-secrets
+version: &version 0.19.2
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://charts.external-secrets.io/

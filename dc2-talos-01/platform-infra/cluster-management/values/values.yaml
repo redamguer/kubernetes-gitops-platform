@@ -1,0 +1,394 @@
+﻿# Default values for headlamp.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# -- Number of desired pods
+replicaCount: 1
+
+image:
+  # -- Container image registry
+  registry: ghcr.io
+  # -- Container image name
+  repository: headlamp-k8s/headlamp
+  # -- Image pull policy. One of Always, Never, IfNotPresent
+  pullPolicy: IfNotPresent
+  # -- Container image tag, If "" uses appVersion in Chart.yaml
+  tag: ""
+
+# -- An optional list of references to secrets in the same namespace to use for pulling any of the images used
+imagePullSecrets: []
+# -- Overrides the name of the chart
+nameOverride: ""
+# -- Overrides the full name of the chart
+fullnameOverride: ""
+
+# -- Override the deployment namespace; defaults to .Release.Namespace
+namespaceOverride: ""
+
+# -- An optional list of init containers to be run before the main containers.
+initContainers: []
+# initContainers:
+#   - name: extra-certs
+#     image: alpine:3.18
+#     command:
+#       - /bin/sh
+#       - -c
+#       - |
+#         mkdir -p /usr/local/share/ca-certificates/extra
+#         echo "-----BEGIN CERTIFICATE-----
+#         MIIE8DCCAtigAwIBAgIQd++iWucHThKa1Dm2WuUgHDANBgkqhkiG9w0BAQsFADAd
+#         MRswGQYDVQQDDBJhdXRoZW50aWsgMjAyNS4yLjMwHhcNMjUwMzMwMTQ1MjIzWhcN
+#         MjgwMzMwMTQ1MjIzWjBLMR8wHQYDVQQDDBZhdXRoZW50aWsuZ29vZGZsYWcuY29t
+#         MRIwEAYDVQQKDAlhdXRoZW50aWsxFDASBgNVBAsMC1NlbGYtc2lnbmVkMIICIjAN
+#         BgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA1f1nI57IBvt+USZXQP9QDIVfaLol
+#         prlZWbzfveNFsgLQlPbl7rl3WHKHsDZ0gmfU7jqJxTgnOp6y5mnVAMP2XmV5HRyl
+#         AbOhJFR8qO6500aM4ob8Q1n5bjlSzlcvrXG4JTZJ2Mnz5a8pfe7yGx8trAptjg2p
+#         ATIwy5iZw5BldC1PIFFSUEFodTYpTBKSali4qXCvhWcfdvKD2x156LtmEE3r5tbx
+#         tfx4ZA+uzPhZCr0RFj48QU/83Rw6LbtxDsPOefOYxw4f8Mz7iqgczRf3nNYpvLni
+#         n5f2MkPfN+48rQiOnZsa2NaxJ+STS5dx5z/FWIgJN8EHJ9ReEsL/vIQEQf213yYe
+#         pLC0fjLBWty0ymkSibQNBZByjQd4U745OYoOZddGGRM7BLKX1FNtXmax0LjSwnDV
+#         vrSW6xqoHdh44/56JxZfqHhoeztGLySy2iric8630mXhWBBtcf3VEhcxHc3Yhttb
+#         4kZ6CP6qlPNdo9aF5jhg+3jqse6YvVjO9+6HGbcapzhEXAIBmbrNctrlx1KaqcZN
+#         C3AnLCtNqZY7gLPheoCUiQfxnWqsxw0vWqKzWhA8a0WLhd1laaOMTT5wO/zYeMOq
+#         210JwgYPJtIkoVfrRf5fJtDrI5mZazUKLH8UAFRs2eHIsSPn+pqTvp0p8hIemP++ 
+#         EP4WQpE7AF4CKDsCAwEAATANBgkqhkiG9w0BAQsFAAOCAgEAgOKllQ42ymSTf6yN
+#         k23feYbT1vwh0yqfSjnuY7UOgkTyhk2C24KHPb5dxeH5zZPGW1Kaiq9A4ImPKOHf
+#         wNUV0P8qHZA7LKUhcCOguSKyDU9OJQvJpfglzVhvaghqPSrkghTzZC9ilp9rzH9U
+#         kfh2rpkaA1MlMnarIX0uAxYTKyiTEwZycZ54kPReRxpdW00bfk8WiyoHjBocuyfr
+#         4J7X6OT9qWK2K5HRd9OpBCcaEIo2GvlJNm+Jl8iYOarLCKWsyg1viiS+6MPdxptI
+#         47uaAH2SLd0e2GrNMvygCRHu6LHGwtdMxTIYMzyc+63QtU4jYOQB/JrIvRAe4qt0
+#         NFLyLWH/eHpfRS2gu6gArVhumzBgT56naEjJcXYaz6IpDlPdBkAuHmjyKaVISVxQ
+#         rNGG3qM5nD3THMni2M152fkWGvKxDf/MoAXzzhA9Z/EliSa03hQRVd0s8EViUY5p
+#         v+K78FE+ATnEfbkeBYnsrc0Szm7wy+WJU3rBNnelRLAbqDZVlnXZrv2JTIBXrla7
+#         JGKpfST0UB8kKrsqJ53M7US4TmpJTdAoTfKB1D7lFPOgYkQ4epi4zBRE2rUCxAIh
+#         PDTj3qWrtjwaDbRji/7TBrWtNWHTmE/LCapfHWdurrI2tj8FwLNirzXq/lpDrTMq
+#         x4vMMuyjmWs7xMcfy4xu6qtCklY=
+#         -----END CERTIFICATE-----" > /usr/local/share/ca-certificates/extra/ca-chain.pem
+#     volumeMounts:
+#       - name: extra-certs
+#         mountPath: /usr/local/share/ca-certificates/extra
+#         readOnly: false
+
+config:
+  inCluster: true
+  # -- base url path at which headlamp should run
+  baseURL: ""
+  oidc:
+    secret:
+      create: true
+      name: oidc
+    clientID: "OkcgNzz7OUpl3FgjsUqvB9f4YQaCRrdaCM1t4BYu"
+    clientSecret: "6eQ2vZ884y2ttZj5pqRVQ92seRhLTI9cK56a532MfLP2cLG42bMmu7IjR7Lcpoc4jdHmVNFDdJdWjPXdJSB2NRTjXVKwkVIA4jMS893dWIeaSg6wUveFhRi5MAz5aAMV"
+    issuerURL: "https://authentik.example.com/application/o/headlamp-dc2-talos-01/"
+    scopes: "openid profile email"
+    # Option 1:
+    # @param config.oidc.secret - OIDC secret configuration
+    # If you want to use an existing secret, set create to false and provide the name of the secret.
+    # If you want to create a new secret, set create to true and provide the name of the secret.
+    # Also provide the values for clientID, clientSecret, issuerURL, and scopes.
+    # Example:
+    # config:
+    #   oidc:
+    #     secret:
+    #       create: true
+    #       name: oidc
+    # secret:
+      # -- Generate OIDC secret. If true, will generate a secret using .config.oidc.
+      # create: true
+      # -- Name of the OIDC secret.
+      # name: oidc
+
+    # Option 2:
+    # @param config.oidc - OIDC env configuration
+    # If you want to set the OIDC configuration directly, set the following values.
+    # Example:
+    # config:
+    #   oidc:
+    #     clientID: "clientID"
+    #     clientSecret: "clientSecret"
+    #     issuerURL: "issuerURL"
+    #     scopes: "scopes"
+
+    # # -- OIDC client ID
+    # clientID: ""
+    # # -- OIDC client secret
+    # clientSecret: ""
+    # # -- OIDC issuer URL
+    # issuerURL: ""
+    # # -- OIDC scopes to be used
+    # scopes: ""
+    # -- OIDC callback URL
+    callbackURL: "https://headlamp.example.com/oidc-callback"
+    # -- OIDC client to be used during token validation
+    validatorClientID: "OkcgNzz7OUpl3FgjsUqvB9f4YQaCRrdaCM1t4BYu"
+    # -- OIDC Issuer URL to be used during token validation
+    validatorIssuerURL: "https://authentik.example.com/application/o/headlamp-dc2-talos-01/"
+    # -- Use 'access_token' instead of 'id_token' when authenticating using OIDC
+    useAccessToken: false
+    # -- Use PKCE (Proof Key for Code Exchange) for enhanced security in OIDC flow
+    usePKCE: false
+
+    # Option 3:
+    # @param config.oidc - External OIDC secret configuration
+    # If you want to use an external secret for OIDC configuration, enable this option.
+    # Provide the name of the secret to use.
+    # Example:
+    # config:
+    #   oidc:
+    #     secret:
+    #       create: false
+    #     externalSecret:
+    #       enabled: true
+    #       name: oidc
+    externalSecret:
+      enabled: false
+      name: ""
+
+    # -- URL to fetch additional user info for the /me endpoint.
+    # For oauth2proxy /oauth2/userinfo can be used. Empty and it will not be used.
+    meUserInfoURL: ""
+
+  # -- directory to look for plugins
+  pluginsDir: "/headlamp/plugins"
+  enableHelm: false
+  watchPlugins: false
+  # tlsCertPath: "/headlamp-cert/headlamp-ca.crt"
+  # tlsKeyPath: "/headlamp-cert/headlamp-tls.key"
+  # Extra arguments that can be given to the container. See charts/headlamp/README.md for more information.
+  extraArgs:
+    # - "-oidc-ca-file=/usr/local/share/ca-certificates/extra/ca-chain.pem"
+    - "-oidc-skip-tls-verify=true"
+
+# -- An optional list of environment variables
+# env:
+#   - name: KUBERNETES_SERVICE_HOST
+#     value: "localhost"
+#   - name: KUBERNETES_SERVICE_PORT
+#     value: "6443"
+
+# -- Mount Service Account token in pod
+automountServiceAccountToken: true
+
+serviceAccount:
+  # -- Specifies whether a service account should be created
+  create: true
+  # -- Annotations to add to the service account
+  annotations: {}
+  # -- The name of the service account to use.(If not set and create is true, a name is generated using the fullname template)
+  name: ""
+
+clusterRoleBinding:
+  # -- Specified whether a cluster role binding should be created
+  create: true
+  # -- Set name of the Cluster Role with limited permissions from you cluster
+  # for example - clusterRoleName: user-ro
+  clusterRoleName: cluster-admin
+  # -- Annotations to add to the cluster role binding
+  annotations: {}
+
+# -- Annotations to add to the deployment
+deploymentAnnotations: {}
+
+# -- Annotations to add to the pod
+podAnnotations: {}
+
+# -- Labels to add to the pod
+podLabels: {}
+
+# -- Headlamp pod's Security Context
+podSecurityContext:
+  {}
+  # fsGroup: 2000
+
+# -- Headlamp containers Security Context
+securityContext:
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  runAsNonRoot: false
+  privileged: true
+  runAsUser: 0
+  runAsGroup: 0
+# Uses these defaults if this is empty.
+#   allowPrivilegeEscalation: false
+#   runAsNonRoot: true
+#   seccompProfile:
+#     type: RuntimeDefault
+#   capabilities:
+#     drop:
+#       - ALL
+
+
+service:
+  # -- Annotations to add to the service
+  annotations: {}
+  # -- Kubernetes Service type
+  type: ClusterIP
+  # -- Kubernetes Service port
+  port: 80
+  # -- Kubernetes Service clusterIP
+  clusterIP: ""
+  # -- Kubernetes Service loadBalancerIP
+  loadBalancerIP: ""
+  # -- Kubernetes Service loadBalancerSourceRanges
+  loadBalancerSourceRanges: []
+  # -- Kubernetes Service Nodeport
+  nodePort: null
+
+# -- Headlamp containers volume mounts
+volumeMounts:
+  - name: extra-certs
+    mountPath: /usr/local/share/ca-certificates/extra
+    readOnly: true
+
+# -- Headlamp pod's volumes
+volumes:
+  - name: extra-certs
+    emptyDir: {}
+
+persistentVolumeClaim:
+  # -- Enable Persistent Volume Claim
+  enabled: false
+  # -- Annotations to add to the persistent volume claim (if enabled)
+  annotations:
+    {}
+  # -- accessModes for the persistent volume claim, eg: ReadWriteOnce, ReadOnlyMany, ReadWriteMany etc.
+  accessModes: []
+  # -- size of the persistent volume claim, eg: 10Gi. Required if enabled is true.
+  size: ""
+  # -- storageClassName for the persistent volume claim.
+  storageClassName: ""
+  # -- selector for the persistent volume claim.
+  selector: {}
+  # -- volumeMode for the persistent volume claim, eg: Filesystem, Block.
+  volumeMode: ""
+
+ingress:
+  # -- Enable ingress controller resource
+  enabled: false
+  # -- Annotations for Ingress resource
+  annotations:
+    {}
+    # kubernetes.io/tls-acme: "true"
+
+  # -- Additional labels to add to the Ingress resource
+  labels: {}
+    # app.kubernetes.io/part-of: traefik
+    # environment: prod
+
+  # -- Ingress class name. replacement for the deprecated "kubernetes.io/ingress.class" annotation
+  ingressClassName: ""
+
+  # -- Hostname(s) for the Ingress resource
+  # Please refer to https://kubernetes.io/docs/reference/kubernetes-api/service-resources/ingress-v1/#IngressSpec for more information.
+  hosts:
+    []
+    # - host: chart-example.local
+    #   paths:
+    #   - path: /
+    #     type: ImplementationSpecific
+  # -- Ingress TLS configuration
+  tls: []
+  #  - secretName: chart-example-tls
+  #    hosts:
+  #      - chart-example.local
+
+# -- CPU/Memory resource requests/limits
+resources:
+  {}
+  # We usually recommend not to specify default resources and to leave this as a conscious
+  # choice for the user. This also increases chances charts run on environments with little
+  # resources, such as Minikube. If you do want to specify resources, uncomment the following
+  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+  # limits:
+  #   cpu: 100m
+  #   memory: 128Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
+
+# -- Node labels for pod assignment
+nodeSelector: {}
+
+# -- Toleration labels for pod assignment
+tolerations: []
+
+# -- Affinity settings for pod assignment
+affinity: {}
+
+# -- Pod priority class
+priorityClassName: ""
+
+# Plugin Manager Sidecar Container Configuration
+pluginsManager:
+  # -- Enable plugin manager
+  enabled: false
+  # -- Plugin configuration file name
+  configFile: "plugin.yml"
+  # -- Plugin configuration content in YAML format. This is required if plugins.enabled is true.
+  configContent: ""
+  # -- Base node image to use
+  baseImage: node:lts-alpine
+  # -- Headlamp plugin package version to install
+  version: latest
+  # -- Plugin manager env variable configuration
+  # env:
+  # - name: HTTPS_PROXY
+  #   value: "proxy.example.com:8080"
+  # -- Specify resrouces
+  # resources:
+  #   requests:
+  #     cpu: "500m"
+  #     memory: "2048Mi"
+  #   limits:
+  #     cpu: "1000m"
+  #     memory: "4096Mi"
+  # If omitted, the plugin manager will inherit the global securityContext
+  securityContext:
+    {}
+    # runAsUser: 1001
+    # runAsNonRoot: true
+    # allowPrivilegeEscalation: false
+    # readOnlyRootFilesystem: true
+    # capabilities:
+    #   drop:
+    #     - ALL
+
+podDisruptionBudget:
+  # -- enable PodDisruptionBudget
+  # ref: https://kubernetes.io/docs/concepts/workloads/pods/disruptions/
+  enabled: false
+  # @schema
+  # type: [null, integer, string]
+  # @schema
+  # -- Minimum number/percentage of pods that should remain scheduled.
+  # When it's set, maxUnavailable must be disabled by `maxUnavailable: null`
+  minAvailable: 0
+  # @schema
+  # type: [null, integer, string]
+  # @schema
+  # -- Maximum number/percentage of pods that may be made unavailable
+  maxUnavailable: null
+  # @schema
+  # type: [null, string]
+  # @schema
+  # -- How are unhealthy, but running, pods counted for eviction
+  unhealthyPodEvictionPolicy: null
+
+# -- Additional Kubernetes manifests to be deployed. Include the manifest as nested YAML.
+extraManifests: []
+# - |
+#   apiVersion: v1
+#   kind: ConfigMap
+#   metadata:
+#     name: my-config
+#   data:
+#     key: value
+# - |
+#   apiVersion: v1
+#   kind: ConfigMap
+#   metadata:
+#     name: my-config-too
+#   data:
+#     key: value

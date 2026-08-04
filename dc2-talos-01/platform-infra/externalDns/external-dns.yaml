@@ -1,0 +1,83 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns-gandi
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/external-dns/
+      chart: external-dns
+      targetRevision: 1.19.0
+      helm:
+          releaseName: external-dns-gandi
+          valueFiles:
+          - $values/platform-infra/externalDns/values/values-gandi.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-dns
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns-dns11
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/external-dns/
+      chart: external-dns
+      targetRevision: 1.19.0
+      helm:
+          releaseName: external-dns-dns11
+          valueFiles:
+          - $values/platform-infra/externalDns/values/values-dns11.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-dns
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns-dns12
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/external-dns/
+      chart: external-dns
+      targetRevision: 1.19.0
+      helm:
+          releaseName: external-dns-dns12
+          valueFiles:
+          - $values/platform-infra/externalDns/values/values-dns12.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-dns
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true

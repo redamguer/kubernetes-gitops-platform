@@ -1,0 +1,7 @@
+apiVersion: v2
+name: &name opa-kube-mgmt
+version: &version 9.2.1
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://open-policy-agent.github.io/kube-mgmt/charts

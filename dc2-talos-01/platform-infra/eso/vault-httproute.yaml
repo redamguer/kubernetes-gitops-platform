@@ -1,0 +1,22 @@
+﻿apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    dns-internal: ""
+  name: vault-httproute
+  namespace: vault
+spec:
+  hostnames:
+    - vault.example.com
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik-ingress
+      sectionName: websecure
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: vault
+          port: 8200

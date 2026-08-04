@@ -1,0 +1,108 @@
+# pour la partie data movement et il faut aussi ajouter "kubectl label ns velero pod-security.kubernetes.io/enforce=privileged --overwrite" a cause des restrictions de Talos.
+deployNodeAgent: true
+nodeAgent:
+  extraVolumes:
+    - name: udmrepo
+      emptyDir: {}
+    - name: cache
+      emptyDir: {}
+
+  extraVolumeMounts:
+    - name: udmrepo
+      mountPath: /home/cnb/udmrepo
+      readOnly: false
+    - name: cache
+      mountPath: /home/cnb/.cache
+      readOnly: false
+
+  podSecurityContext:
+    runAsUser: 0
+  containerSecurityContext:
+    privileged: true
+    allowPrivilegeEscalation: true
+    readOnlyRootFilesystem: false
+
+# Plugins à charger (S3 + CSI)
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.13.0
+    imagePullPolicy: IfNotPresent
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+  # - name: velero-plugin-for-csi
+  #   image: velero/velero-plugin-for-csi:v0.7.0
+  #   imagePullPolicy: IfNotPresent
+  #   volumeMounts:
+  #     - mountPath: /target
+  #       name: plugins            ## it is now integrated into velero and should not be added manually
+
+
+# Sécurité
+# podSecurityContext:
+#   runAsUser: 1000
+#   runAsNonRoot: true
+# containerSecurityContext:
+#   allowPrivilegeEscalation: false
+#   readOnlyRootFilesystem: true
+
+#  Activer CSI et décrire le stockage des backups
+configuration:
+  features: EnableCSI
+  defaultSnapshotMoveData: true
+  backupStorageLocation:
+  - name: default
+    provider: aws
+    bucket: velero
+    default: true
+    accessMode: ReadWrite
+    config:
+      region: minio
+      s3ForcePathStyle: "true"
+      s3Url: http://minio.disasterecovery.svc.cluster.local:9000
+  volumeSnapshotLocation:
+  - name: default
+    provider: csi
+  # NOTE: pas besoin de "volumeSnapshotLocation" pour CSI car Velero utilisera la CSI Snapshot API + ton VolumeSnapshotClass
+
+credentials:
+  useSecret: true
+  existingSecret: minio-credentials
+
+
+# metrics pour prometheus
+metrics:
+  enabled: true
+  service:
+    type: ClusterIP
+  serviceMonitor:
+    autodetect: true
+    enabled: true
+
+# Schedules de base
+# schedules:
+#   mybackup:
+#     disabled: false
+#     schedule: "0 * * * *" # every hour at minute 0
+#     useOwnerReferencesInBackup: false
+#     paused: false
+#     skipImmediately: false
+#     template:
+#       ttl: "168h" # keep backup for 7 days
+#       storageLocation: default
+#       volumeSnapshotLocations:
+#         - default
+#       snapshotVolumes: true
+#       excludedResources:
+#         - events
+#         - events.events.k8s.io
+
+upgradeCRDs: false
+
+
+
+#ce que j'ai utilisé pour debuger : 
+    #kubectl -n disasterecovery get pods -l velero.io/exposer-pod-group=snapshot-exposer -w
+    #kubectl -n disasterecovery get backuprepositories
+    #kubectl -n disasterecovery describe backuprepositories velero-test-default-kopia
+    #kubectl -n disasterecovery get datauploads.velero.io

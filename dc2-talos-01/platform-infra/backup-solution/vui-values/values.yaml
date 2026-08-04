@@ -1,0 +1,28 @@
+﻿global:
+  clusterName: vui
+  veleroNamespace: disasterecovery
+  core: false
+  agentMode: false
+  k8SInclusterMode: true
+
+apiService:
+  secret:
+    defaultAdminUsername: admin
+    defaultAdminPassword: admin
+
+auth:
+  enabled: true
+  mode: BUILT-IN
+
+exposure:
+  mode: ingress
+  ingress:
+    ingressClassName: traefik
+    metadata:
+      annotations:
+        dns-internal: ""
+        cert-manager.io/cluster-issuer: "letsencrypt-staging"
+    spec:
+      tls:
+        - hosts:
+            - vui.example.com

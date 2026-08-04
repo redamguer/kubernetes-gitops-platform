@@ -1,0 +1,35 @@
+﻿apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: oidc
+  namespace: default
+spec:
+  plugin:
+    traefik-oidc-auth:  # same key as in the static configuration
+    #Secret: "i1PY9qwdA9RcLpU8ATO0HI7IzDqTEgi4"
+      LogLevel: DEBUG
+      Headers:
+      - Name: "Authorization"
+        Value: 'Bearer {{ .accessToken }}'
+      # - Name: "X-Oidc-Token"
+        # Value: '{{ .claims.groups }}'
+        # Value: '{{with .claims.groups}}{{ range $i, $g := . }}{{if $i}},{{end}}"{{js $g}}"{{end}}{{end}}'
+      Provider:
+        # You could just write strings here for the values.
+        ClientId: "vo1qPLiUB2it0dhQQkqV2h5pnyDjDlSccYBNOspl"
+        Url: "https://authentik.example.com/application/o/traefik-dc2/"
+        # Or you can reference a Secret in the same namespace as the Middleware.
+        # This will resolve to the value of the providerClientSecret key
+        # in the secret named oidc-secret.
+
+        ClientSecret: "H2RLpyGFnD4HdCJ96ucRf5cyK4Qq7AnwB32IL84Z2RS6gV7s2FA59Bbhc3tn7nEG9ffW8Tk8Rw0CAG51nh1oK3FGiiShyQ2ZH4ofULFdXP9I6eBiPMqlr0UalpCJAKgW"
+        #ClientSecret: "urn:k8s:secret:oidc-secret:providerClientSecret"
+
+      # Operator notes:
+      # - This middleware performs OIDC authentication using Authentik.
+      # - Prefer referencing the client secret via a Kubernetes Secret (uncomment the urn:k8s form).
+      # - Rotate ClientSecret in the referenced Secret and restart Traefik if not using hot reload.
+      
+
+
+

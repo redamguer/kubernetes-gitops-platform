@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-secret-operator
+  namespace: argocd
+spec:
+  destination:
+    namespace: external-secret-operator
+    server: https://kubernetes.default.svc
+  project: platform-infra
+  source:
+    repoURL: git@github.com:redamguer/kubernetes-gitops-platform.git
+    targetRevision: main
+    path: platform-infra/eso
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

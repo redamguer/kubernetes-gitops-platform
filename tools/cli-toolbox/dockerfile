@@ -1,0 +1,230 @@
+# Ultimate Kubernetes CLI toolbox
+#
+# Image légère fournissant un ensemble d'outils CLI pour opérer des clusters Kubernetes
+# (kubectl, helm, talosctl, omnictl, argocd, cilium, velero, krew, etc.).
+# L'image crée un utilisateur non-root `dev`, configure `zsh` et monte des volumes
+# pour conserver la configuration et le cache (OIDC, clés Talos, données utilisateur).
+FROM debian:bookworm-slim
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+# Versions (override at build time if needed)
+ARG KUBECTL_VERSION=latest
+ARG HELM_VERSION=v3.15.3
+ARG K9S_VERSION=v0.32.5
+ARG ARGOCD_VERSION=v2.12.3
+ARG KUBECTX_VERSION=v0.9.5
+ARG TALOSCTL_VERSION=v1.11.0
+ARG OMNICTL_VERSION=latest
+ARG CILIUM_CLI_VERSION=latest
+ARG VELERO_VERSION=v1.14.0
+ARG HUBBLE_VERSION=v0.13.0
+ARG TALHELPER_VERSION=latest
+
+# Default user
+ARG PUID=1000
+ARG PGID=1000
+
+# Base packages & locale
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    zsh git curl ca-certificates jq unzip tar wget bash-completion \
+    vim less iputils-ping dnsutils openssh-client gnupg procps locales sudo \
+    tree net-tools \
+  && sed -i 's/# fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/' /etc/locale.gen \
+  && locale-gen fr_FR.UTF-8 \
+  && update-locale LANG=fr_FR.UTF-8 \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV LANG=fr_FR.UTF-8 \
+    LANGUAGE=fr_FR:fr \
+    LC_ALL=fr_FR.UTF-8
+
+# Create dev user
+RUN groupadd -g ${PGID} dev && useradd -m -s /usr/bin/zsh -u ${PUID} -g ${PGID} dev \
+  && echo "dev ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/dev && chmod 0440 /etc/sudoers.d/dev
+
+# Config & PATH
+ENV HOME=/home/dev \
+    XDG_CONFIG_HOME=/config \
+    OMNICONFIG=/config/omniconfig \
+    KUBECONFIG=/config/kubeconfig \
+    TALOSCONFIG=/config/talosconfig \
+    PATH=/usr/local/bin:/opt/krew/bin:$PATH
+
+# Volumes
+VOLUME ["/config"]
+
+# OIDC token cache volume
+RUN mkdir -p /home/dev/.kube/cache/oidc-login && chown -R dev:dev /home/dev/.kube
+VOLUME ["/home/dev/.kube/cache/oidc-login"]
+
+# Talos Keys (talos + omni) cache volume
+RUN mkdir -p /home/dev/.talos/keys && chown -R dev:dev /home/dev/.talos
+VOLUME ["/home/dev/.talos/keys"]
+
+# Persistent data dir
+RUN mkdir -p /home/dev/data && chown dev:dev /home/dev/data \
+ && touch /home/dev/data/.zsh_history && chown dev:dev /home/dev/data/.zsh_history \
+ && ln -sf /home/dev/data/.zsh_history /home/dev/.zsh_history
+
+
+# Vim config: 2 spaces instead of tabs
+RUN echo "set expandtab" >> /etc/vim/vimrc.local && \
+    echo "set shiftwidth=2" >> /etc/vim/vimrc.local && \
+    echo "set softtabstop=2" >> /etc/vim/vimrc.local
+
+# Install Oh My Zsh
+USER dev
+RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended --keep-zshrc \
+ && sed -i 's/^ZSH_THEME=.*/ZSH_THEME="agnoster"/' "$HOME/.zshrc" \
+ && sed -i 's/^plugins=.*/plugins=(git helm istioctl argocd)/' "$HOME/.zshrc" \
+ && { echo 'export PATH=/opt/krew/bin:$PATH'; \
+    } >> "$HOME/.zshrc"
+USER root
+
+# Helper: resolve arch
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ENV DETECT_ARCH='ARCH="$(dpkg --print-architecture)"; \
+case "$ARCH" in \
+  amd64|x86_64)  GOARCH=amd64;  ;; \
+  arm64|aarch64) GOARCH=arm64;  ;; \
+  *) echo "Unsupported arch: $ARCH"; exit 1;; \
+esac'
+
+# --- Talhelper ---
+RUN eval "$DETECT_ARCH"; \
+    if [[ "$TALHELPER_VERSION" == "latest" || -z "$TALHELPER_VERSION" ]]; then \
+      TALHELPER_TAG="$(curl -fsSL https://api.github.com/repos/budimanjojo/talhelper/releases/latest | jq -r .tag_name)"; \
+    else \
+      TALHELPER_TAG="$TALHELPER_VERSION"; \
+    fi; \
+    curl -fsSL "https://github.com/budimanjojo/talhelper/releases/download/${TALHELPER_TAG}/talhelper_linux_${GOARCH}.tar.gz" \
+      -o /tmp/talhelper.tar.gz && \
+    tar -xzf /tmp/talhelper.tar.gz -C /usr/local/bin talhelper && \
+    chmod +x /usr/local/bin/talhelper && \
+    rm -f /tmp/talhelper.tar.gz
+
+
+
+# --- kubectl ---
+RUN eval "$DETECT_ARCH"; \
+    if [[ "$KUBECTL_VERSION" == "latest" ]]; then KVER="$(curl -fsSL https://dl.k8s.io/release/stable.txt)"; else KVER="$KUBECTL_VERSION"; fi; \
+    curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/${KVER}/bin/linux/${GOARCH}/kubectl" && \
+    chmod +x /usr/local/bin/kubectl
+
+# --- Helm ---
+RUN eval "$DETECT_ARCH"; \
+    curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${GOARCH}.tar.gz" -o /tmp/helm.tgz && \
+    tar -xzf /tmp/helm.tgz -C /tmp && mv "/tmp/linux-${GOARCH}/helm" /usr/local/bin/helm && \
+    chmod +x /usr/local/bin/helm && rm -rf /tmp/helm.tgz "/tmp/linux-${GOARCH}"
+
+# --- k9s ---
+RUN eval "$DETECT_ARCH"; \
+    curl -fsSL "https://github.com/derailed/k9s/releases/download/${K9S_VERSION}/k9s_Linux_${GOARCH}.tar.gz" -o /tmp/k9s.tgz && \
+    tar -xzf /tmp/k9s.tgz -C /usr/local/bin k9s && chmod +x /usr/local/bin/k9s && rm -f /tmp/k9s.tgz
+
+# --- Argo CD CLI ---
+RUN eval "$DETECT_ARCH"; \
+    curl -fsSL "https://github.com/argoproj/argo-cd/releases/download/${ARGOCD_VERSION}/argocd-linux-${GOARCH}" -o /usr/local/bin/argocd && \
+    chmod +x /usr/local/bin/argocd
+
+# --- kubectx + kubens ---
+RUN curl -fsSL "https://raw.githubusercontent.com/ahmetb/kubectx/${KUBECTX_VERSION}/kubectx" -o /usr/local/bin/kubectx && \
+    curl -fsSL "https://raw.githubusercontent.com/ahmetb/kubectx/${KUBECTX_VERSION}/kubens"  -o /usr/local/bin/kubens && \
+    chmod +x /usr/local/bin/kubectx /usr/local/bin/kubens
+
+# --- Talosctl ---
+RUN eval "$DETECT_ARCH"; \
+    curl -fsSL "https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}/talosctl-linux-${GOARCH}" -o /usr/local/bin/talosctl && \
+    chmod +x /usr/local/bin/talosctl
+
+# --- Omnictl ---
+RUN eval "$DETECT_ARCH"; \
+    if [[ "$OMNICTL_VERSION" == "latest" ]]; then \
+      OMNI_TAG="$(curl -fsSL https://api.github.com/repos/siderolabs/omni/releases/latest | jq -r .tag_name)"; \
+    else OMNI_TAG="$OMNICTL_VERSION"; fi; \
+    curl -fsSL "https://github.com/siderolabs/omni/releases/download/${OMNI_TAG}/omnictl-linux-${GOARCH}" -o /usr/local/bin/omnictl && \
+    chmod +x /usr/local/bin/omnictl
+
+# --- Cilium CLI ---
+RUN eval "$DETECT_ARCH"; \
+    if [[ "$CILIUM_CLI_VERSION" == "latest" ]]; then \
+      C_VER="$(curl -fsSL https://raw.githubusercontent.com/cilium/cilium-cli/main/stable.txt)"; \
+    else C_VER="$CILIUM_CLI_VERSION"; fi; \
+    curl -fsSLo /tmp/cilium.tgz "https://github.com/cilium/cilium-cli/releases/download/${C_VER}/cilium-linux-${GOARCH}.tar.gz" && \
+    tar -C /usr/local/bin -xzvf /tmp/cilium.tgz && rm -f /tmp/cilium.tgz
+
+# --- Velero CLI ---
+RUN eval "$DETECT_ARCH"; \
+    curl -fsSL "https://github.com/vmware-tanzu/velero/releases/download/${VELERO_VERSION}/velero-${VELERO_VERSION}-linux-${GOARCH}.tar.gz" -o /tmp/velero.tgz && \
+    tar -xzf /tmp/velero.tgz -C /tmp && mv /tmp/velero-${VELERO_VERSION}-linux-${GOARCH}/velero /usr/local/bin/velero && \
+    chmod +x /usr/local/bin/velero && rm -rf /tmp/velero*
+
+# --- Hubble CLI ---
+RUN eval "$DETECT_ARCH"; \
+    curl -fsSL "https://github.com/cilium/hubble/releases/download/${HUBBLE_VERSION}/hubble-linux-${GOARCH}.tar.gz" -o /tmp/hubble.tgz && \
+    tar -xzf /tmp/hubble.tgz -C /usr/local/bin hubble && \
+    chmod +x /usr/local/bin/hubble && rm -f /tmp/hubble.tgz
+
+# --- Krew + plugins ---
+ENV KREW_ROOT=/opt/krew
+RUN eval "$DETECT_ARCH"; \
+    curl -fsSL "https://github.com/kubernetes-sigs/krew/releases/latest/download/krew-linux_${GOARCH}.tar.gz" -o /tmp/krew.tgz && \
+    tar -xzf /tmp/krew.tgz -C /tmp && \
+    KREW_ROOT="${KREW_ROOT}" /tmp/krew-linux_${GOARCH} install krew && \
+    ln -sf "${KREW_ROOT}/bin/kubectl-krew" /usr/local/bin/kubectl-krew && \
+    "${KREW_ROOT}/bin/kubectl-krew" update && \
+    "${KREW_ROOT}/bin/kubectl-krew" install rook-ceph oidc-login sniff && \
+    rm -f /tmp/krew.tgz /tmp/krew-linux_${GOARCH}
+
+# Shell niceties
+RUN echo 'autoload -Uz compinit && compinit' >> /home/dev/.zshrc && \
+    echo 'source <(kubectl completion zsh)' >> /home/dev/.zshrc && \
+    echo 'source <(talosctl completion zsh)' >> /home/dev/.zshrc && \
+    echo 'source <(omnictl completion zsh)' >> /home/dev/.zshrc && \
+    echo 'source <(cilium completion zsh)' >> /home/dev/.zshrc && \
+    echo 'source <(velero completion zsh)' >> /home/dev/.zshrc && \
+    echo 'source <(hubble completion zsh)' >> /home/dev/.zshrc && \
+    echo 'source <(talhelper completion zsh)' >> /home/dev/.zshrc && \
+    echo 'alias k=kubectl' >> /home/dev/.zshrc && \
+    echo 'alias ll="ls -lha"' >> /home/dev/.zshrc && \
+    echo 'PROMPT_EOL_MARK=""' >> /home/dev/.zshrc && \
+    chown dev:dev /home/dev/.zshrc
+
+# Disable annoying bells
+RUN echo 'setopt NO_BEEP' >> /home/dev/.zshrc && \
+    echo 'set bell-style none' >> /etc/inputrc && \
+    echo 'set belloff=all' >> /etc/vim/vimrc.local && \
+    chown dev:dev /home/dev/.zshrc
+
+# --- gosu ---
+RUN ARCH="$(dpkg --print-architecture)"; \
+    case "$ARCH" in amd64|x86_64) GOARCH=amd64;; arm64|aarch64) GOARCH=arm64;; *) echo "arch $ARCH non supportée"; exit 1;; esac; \
+    curl -fsSL -o /usr/local/bin/gosu "https://github.com/tianon/gosu/releases/download/1.17/gosu-${GOARCH}" && \
+    chmod +x /usr/local/bin/gosu
+
+# Entrypoint
+COPY --chown=root:root <<'EOF' /usr/local/bin/entrypoint.sh
+#!/usr/bin/env bash
+chown -R dev:dev /config
+chmod -R 777 /config
+chmod -R 600 /config/*
+set -e
+if [[ -n "${HOST_UID:-}" && -n "${HOST_GID:-}" ]]; then
+  groupmod -o -g "${HOST_GID}" dev || true
+  usermod  -o -u "${HOST_UID}" dev || true
+  chown -R dev:dev /home/dev || true
+fi
+if [[ $# -eq 0 ]]; then
+  exec gosu dev /usr/bin/zsh -l
+else
+  exec gosu dev "$@"
+fi
+EOF
+
+# Start container in /home/dev
+WORKDIR /home/dev
+
+RUN chmod +x /usr/local/bin/entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["zsh"]

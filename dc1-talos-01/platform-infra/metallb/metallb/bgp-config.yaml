@@ -1,0 +1,85 @@
+﻿##### Configuration MetalLB : IPAddressPool, BGP peers, BFD profile
+# Cette configuration définit :
+# - Pool IP (vip-pool-bgp) : plage d'adresses à allouer aux Services LoadBalancer.
+# - Advertisement : comment annoncer le pool (BGP vers les pairs).
+# - BGP Peers : configuration des pairs BGP (Firewall 1, Firewall 2).
+# - BFD Profile : détection rapide des défaillances de lien pour failover.
+#
+# IMPORTANT : adapter les addresses, peerAddress, ASNs selon votre infrastructure réseau.
+
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: vip-pool-bgp
+  namespace: metallb-system
+spec:
+  addresses:
+    # Plage IP réservée pour LoadBalancer. Vérifier qu'aucun conflit avec le réseau existant.
+    # Fichier des addresses IP à mettre à jour en fonction.
+    - 192.0.2.40-192.0.2.99
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: l2-advertisement-bgp-vip
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - vip-pool-bgp
+  # Restreint l'annonce L2 aux nœuds workers (exclut control-plane).
+  nodeSelectors:
+    - matchExpressions:
+        - key: node-role.kubernetes.io/control-plane
+          operator: DoesNotExist
+---
+# BGP Advertisement : annonce les IPs via BGP vers les pairs configurés.
+apiVersion: metallb.io/v1beta1
+kind: BGPAdvertisement
+metadata:
+  name: adv
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - vip-pool-bgp
+  peers:
+    # Peers vers lesquels annoncer (définis ci-dessous).
+    - fw-2
+    - fw-1
+---
+# BGP Peer : Firewall 1 (ASN 65010, IP 192.0.2.254 en VLAN DMZ).
+# Notes : ASN doit différer de myASN (64513). Adapter l'IP selon votre équipement réseau.
+apiVersion: metallb.io/v1beta2
+kind: BGPPeer
+metadata:
+  name: fw-1
+  namespace: metallb-system
+spec:
+  myASN: 64513
+  peerASN: 65010
+  peerAddress: 192.0.2.254    # Firewall 1 IP in DMZ VLAN
+  bfdProfile: fast
+---
+# BGP Peer : Firewall 2 (ASN 65020, IP 192.0.2.253 en VLAN DMZ).
+apiVersion: metallb.io/v1beta2
+kind: BGPPeer
+metadata:
+  name: fw-2
+  namespace: metallb-system
+spec:
+  myASN: 64513
+  peerASN: 65020
+  peerAddress: 192.0.2.253    # Firewall 2 IP in DMZ VLAN
+  bfdProfile: fast
+---
+# BFD Profile : détection rapide des défaillances (failover < 1s).
+# Paramètres : receiveInterval=transmitInterval=300ms, detectMultiplier=3.
+# = détection en ~900ms si lien rompu (3x300ms). Adapter selon latence/jitter.
+apiVersion: metallb.io/v1beta1
+kind: BFDProfile
+metadata:
+  name: fast
+  namespace: metallb-system
+spec:
+  receiveInterval: 300
+  transmitInterval: 300
+  detectMultiplier: 3

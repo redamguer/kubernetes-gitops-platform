@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-gandi
+  namespace: argocd
+spec:
+  project: platform-infra
+  source:
+    repoURL: https://sintef.github.io/cert-manager-webhook-gandi
+    chart: cert-manager-webhook-gandi
+    targetRevision: 0.5.2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

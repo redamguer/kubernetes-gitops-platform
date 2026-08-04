@@ -1,0 +1,12 @@
+# Helm Chart for Reflector
+# Reflector is a Kubernetes addon designed to monitor changes to resources
+# (secrets & configmaps) and mirror them to other namespaces
+# This chart wraps the official Emberstack Reflector Helm chart
+
+apiVersion: v2
+name: &name reflector
+version: &version 5.3.1
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://emberstack.github.io/helm-charts

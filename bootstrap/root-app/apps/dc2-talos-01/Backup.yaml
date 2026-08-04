@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: backup-restore
+  namespace: argocd
+spec:
+  destination:
+    namespace: disasterecovery
+    server: https://kubernetes.default.svc
+  project: platform-infra
+  source:
+    repoURL: git@github.com:redamguer/kubernetes-gitops-platform.git
+    targetRevision: main
+    path: platform-infra/backup-solution
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

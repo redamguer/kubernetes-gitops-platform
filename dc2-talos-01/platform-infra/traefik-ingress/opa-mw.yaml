@@ -1,0 +1,25 @@
+# apiVersion: traefik.io/v1alpha1
+# kind: Middleware
+# metadata:
+#   name: opa
+#   namespace: default
+# spec:
+#   forwardAuth:
+#     address: http://opa-kube-opa-kube-mgmt.opa.svc.cluster.local:8181/v1/data/http/authz/allow
+#     trustForwardHeader: true
+
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: opa-auth
+  namespace: default
+spec:
+  plugin:
+    open-policy-agent:
+      url: "http://opa-kube-opa-kube-mgmt.opa.svc.cluster.local:8181/v1/data/httpapi/authz"
+      allowField: "allow"
+      errorResponse:
+        statusCode: 403
+        contentType: "application/json"
+        body:
+          error: "Access denied by OPA policy"

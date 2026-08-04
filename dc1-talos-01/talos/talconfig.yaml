@@ -1,0 +1,47 @@
+﻿## Configuration Talos principale pour le cluster DC1-TALOS-01
+## Ce fichier décrit : nom du cluster, versions, endpoint API, liste de noeuds
+## et références vers les patches applicables (common / controlplane / worker).
+
+clusterName: DC1-TALOS-01
+talosVersion: v1.12.0         # Version de Talos à utiliser
+kubernetesVersion: v1.34.2      # Version Kubernetes souhaitée
+endpoint: https://192.0.2.40:6443  # Endpoint API du cluster (VIP)
+
+nodes:
+  - hostname: controller
+    # ipAddress peut contenir plusieurs adresses si le même rôle couvre plusieurs IPs
+    ipAddress: 192.0.2.100, 192.0.2.101, 192.0.2.102, 192.0.2.103, 192.0.2.104
+    controlPlane: true
+    ignoreHostname: true    # utile pour provisionning automatisé / templates
+    installDisk: /dev/sda    # disque d'installation
+
+  - hostname: worker
+    ipAddress: 192.0.2.105, 192.0.2.106, 192.0.2.107, 192.0.2.108, 192.0.2.109, 192.0.2.110, 192.0.2.111, 192.0.2.112, 192.0.2.113, 192.0.2.114
+    controlPlane: false
+    ignoreHostname: true
+    installDisk: /dev/sda
+
+patches:
+  - "@./patches/common.yaml"   # patchs globaux appliqués au cluster
+
+controlPlane:
+  machineSpec:
+    mode: vmware                # mode de provisioning (vmware dans ce cas)
+  schematic:
+    customization:
+      systemExtensions:
+        officialExtensions:
+          - siderolabs/vmtoolsd-guest-agent  # extension pour VM tools
+  patches:
+    - "@./patches/controlplane.yaml"    # patchs spécifiques control plane
+
+worker:
+  machineSpec:
+    mode: vmware
+  schematic:
+    customization:
+      systemExtensions:
+        officialExtensions:
+          - siderolabs/vmtoolsd-guest-agent
+  patches:
+    - "@./patches/worker.yaml"          # patchs spécifiques workers

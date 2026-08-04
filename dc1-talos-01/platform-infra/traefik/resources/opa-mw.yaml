@@ -1,0 +1,20 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: opa-auth
+  namespace: default
+spec:
+  plugin:
+    open-policy-agent:
+      url: "http://opa-kube-opa-kube-mgmt.opa.svc.cluster.local:8181/v1/data/httpapi/authz"
+      allowField: "allow"
+      errorResponse:
+        statusCode: 403
+        contentType: "application/json"
+        body:
+          error: "Access denied by OPA policy"
+
+# Operator notes:
+# - This middleware forwards requests to the OPA HTTP API for authorization checks.
+# - Ensure OPA is reachable at the configured URL and that policies return a boolean `allow`.
+# - Prefer using a token (service account) for authentication to OPA if the API is protected.

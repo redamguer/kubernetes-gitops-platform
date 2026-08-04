@@ -1,0 +1,7 @@
+apiVersion: v2
+name: &name opensearch
+version: &version 3.2.1
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://opensearch-project.github.io/helm-charts

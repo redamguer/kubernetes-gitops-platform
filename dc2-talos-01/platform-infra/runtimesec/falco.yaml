@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: falco
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: 'https://falcosecurity.github.io/charts'
+      chart: falco
+      targetRevision: 7.0.0
+      helm:
+        releaseName: falco
+        valueFiles:
+        - $values/platform-infra/runtimesec/falco-values/values.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: runsec
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

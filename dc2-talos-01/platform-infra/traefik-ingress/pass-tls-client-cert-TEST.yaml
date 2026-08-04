@@ -1,0 +1,65 @@
+﻿apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  annotations:
+    external-dns.alpha.kubernetes.io/target: 198.51.100.99
+    dns-internal: ""
+  name: pass-tls-client-cert-test
+  namespace: default
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`pass-tls-client-cert-test.example.com`)
+      middlewares:
+        - name: pass-tls-client-cert
+      services:
+        - name: nginx
+          port: 80
+  tls:
+    options:
+      name: mtls-options
+---
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: mtls-options
+  namespace: default
+spec:
+  # minVersion: VersionTLS12
+  # sniStrict: true
+  # cipherSuites:
+  #   - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+  #   - TLS_RSA_WITH_AES_256_GCM_SHA384
+  clientAuth:
+    secretNames:
+      - pki-root-ca-cert
+    clientAuthType: RequireAndVerifyClientCert
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: pass-tls-client-cert
+  namespace: default
+spec:
+  passTLSClientCert:
+    pem: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pki-root-ca-externalsecret
+  namespace: default
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault-backend
+  target:
+    name: pki-root-ca-cert
+  data:
+    - secretKey: ca.crt
+      remoteRef:
+        key: certificates/Pki_Root_CA
+        property: cert

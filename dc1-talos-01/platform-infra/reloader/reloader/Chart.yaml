@@ -1,0 +1,12 @@
+# Helm Chart for Reloader
+# Reloader is a Kubernetes controller that automatically triggers 
+# rollouts of workloads (like Deployments, StatefulSets, and more) whenever 
+# referenced Secrets or ConfigMaps are updated.
+
+apiVersion: v2
+name: &name reloader
+version: &version 2.2.7
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://stakater.github.io/stakater-charts

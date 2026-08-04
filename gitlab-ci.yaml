@@ -1,0 +1,242 @@
+# sast:
+#   stage: test
+# include:
+# - template: Auto-DevOps.gitlab-ci.yml
+# variables:
+#   SECRET_DETECTION_ENABLED: 'true'
+# secret_detection:
+#   stage: secret-detection
+variables:
+  TALHELPER_VERSION: v3.0.41
+
+
+
+stages:
+  # - noop
+  - cluster-management
+  
+
+# noop-job:
+#   stage: noop
+#   script:
+#     - echo "Empty pipeline — no scans, no builds"
+
+###########################
+# Talhelper based updates #
+detect_talos_changes:
+  stage: cluster-management
+  image: alpine:3.20
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - "dc*-talos-*/talos/talconfig.yaml"
+        - "dc*-talos-*/talos/patches/**"
+    - when: never
+
+  script:
+    - apk add --no-cache git curl coreutils
+    - YQ_VERSION="v4.44.2"
+    - curl -fsSL "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64" -o /usr/local/bin/yq
+    - chmod +x /usr/local/bin/yq
+    - chmod +x tools/detect_talos_changes.sh
+
+    - tools/detect_talos_changes.sh > changes.env
+
+    - |
+      if grep -q "_PATCHES_CHANGED=true" changes.env; then
+        echo "GLOBAL_PATCHES_CHANGED=true" >> changes.env
+        touch patches_changed.flag
+      else
+        echo "GLOBAL_PATCHES_CHANGED=false" >> changes.env
+      fi
+
+    - cat changes.env
+  artifacts:
+    reports:
+      dotenv: changes.env
+    paths:
+      - patches_changed.flag
+
+  
+
+
+######################################################
+######## UPDATING PATCHES ############################
+######################################################
+
+update_talos_patch:
+  stage: cluster-management
+  image: alpine:3.20
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - "dc*-talos-*/talos/patches/**"
+    - when: never
+
+  needs: ["detect_talos_changes"]
+  before_script:
+    - apk add --update --no-cache sops age curl yq git coreutils
+
+    # Install talosctl (we will fetch correct version per cluster later)
+    # keep your logic but we cannot hardcode dc1 path
+    - echo "Talosctl will be downloaded dynamically per cluster"
+    - curl -4 -fsSL "https://github.com/budimanjojo/talhelper/releases/download/${TALHELPER_VERSION}/talhelper_linux_amd64.tar.gz" -o /tmp/talhelper.tar.gz
+    - tar -xvf /tmp/talhelper.tar.gz talhelper -C /usr/local/bin/
+
+  script:
+    # AUTO-DETECT CLUSTERS
+    - for cluster in dc*-talos-*; do
+        CLUSTER_PATH="$cluster/talos";
+
+        if [ ! -f "$CLUSTER_PATH/talconfig.yaml" ]; then
+          continue;
+        fi;
+        TALOSCTL_VERSION=$(yq -r '.talosVersion' "$CLUSTER_PATH/talconfig.yaml");
+        echo "Installing talosctl version $TALOSCTL_VERSION for $cluster";
+
+        curl -4 -fsSL "https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}/talosctl-linux-amd64" -o /usr/local/bin/talosctl;
+        chmod +x /usr/local/bin/talosctl;
+        cd "$CLUSTER_PATH";
+
+
+        echo "--- Decrypting secrets for $cluster ---";
+        sops -d talsecret.sops.yaml > talsecret.yaml;
+
+        echo "--- Validating talos config for $cluster ---";
+        talhelper validate;
+
+        echo "--- Generating Talos config for $cluster ---";
+        talhelper genconfig;
+
+        echo "--- Generating apply commands for $cluster ---";
+        talhelper gencommand apply > apply.sh;
+
+        echo "--- Applying config to all nodes for $cluster ---";
+        chmod +x apply.sh;
+        sh apply.sh;
+
+        echo "--- Finished cluster $cluster ---";
+
+        cd -;
+      done
+
+
+#####################################################
+######## UPDATING Talos ############################
+######################################################
+update_talos_version:
+  stage: cluster-management
+  image: alpine:3.20
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - "dc*-talos-*/talos/talconfig.yaml"
+    - when: never
+
+  needs: ["detect_talos_changes"]
+  before_script:
+    - apk add --update --no-cache sops age curl yq git coreutils
+
+    # Install talosctl (we will fetch correct version per cluster later)
+    # keep your logic but we cannot hardcode dc1 path
+    - echo "Talosctl will be downloaded dynamically per cluster"
+    - curl -4 -fsSL "https://github.com/budimanjojo/talhelper/releases/download/${TALHELPER_VERSION}/talhelper_linux_amd64.tar.gz" -o /tmp/talhelper.tar.gz
+    - tar -xvf /tmp/talhelper.tar.gz talhelper -C /usr/local/bin/
+
+  script:
+    # AUTO-DETECT CLUSTERS
+    - for cluster in dc*-talos-*; do
+        CLUSTER_PATH="$cluster/talos";
+
+        if [ ! -f "$CLUSTER_PATH/talconfig.yaml" ]; then
+          continue;
+        fi;
+        TALOSCTL_VERSION=$(yq -r '.talosVersion' "$CLUSTER_PATH/talconfig.yaml");
+        echo "Installing talosctl version $TALOSCTL_VERSION for $cluster";
+
+        curl -4 -fsSL "https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}/talosctl-linux-amd64" -o /usr/local/bin/talosctl;
+        chmod +x /usr/local/bin/talosctl;
+        cd "$CLUSTER_PATH";
+
+
+        echo "--- Decrypting secrets for $cluster ---";
+        sops -d talsecret.sops.yaml > talsecret.yaml;
+
+        echo "--- Validating talos config for $cluster ---";
+        talhelper validate;
+
+        echo "--- Generating Talos config for $cluster ---";
+        talhelper genconfig;
+
+        echo "--- Generating apply commands for $cluster ---";
+        talhelper gencommand upgrade > upgrade.sh;
+
+        echo "--- Applying config to all nodes for $cluster ---";
+        chmod +x upgrade.sh;
+        sh upgrade.sh;
+
+        echo "--- Finished cluster $cluster ---";
+
+        cd -;
+      done
+
+
+
+######################################################
+######## UPDATING K8S ############################
+######################################################
+update_K8S_version:
+  stage: cluster-management
+  image: alpine:3.20
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - "dc*-talos-*/talos/talconfig.yaml"
+    - when: never
+
+  needs: ["detect_talos_changes"]
+  before_script:
+    - apk add --update --no-cache sops age curl yq git coreutils
+
+    # Install talosctl (we will fetch correct version per cluster later)
+    # keep your logic but we cannot hardcode dc1 path
+    - echo "Talosctl will be downloaded dynamically per cluster"
+    - curl -4 -fsSL "https://github.com/budimanjojo/talhelper/releases/download/${TALHELPER_VERSION}/talhelper_linux_amd64.tar.gz" -o /tmp/talhelper.tar.gz
+    - tar -xvf /tmp/talhelper.tar.gz talhelper -C /usr/local/bin/
+
+  script:
+    # AUTO-DETECT CLUSTERS
+    - for cluster in dc*-talos-*; do
+        CLUSTER_PATH="$cluster/talos";
+
+        if [ ! -f "$CLUSTER_PATH/talconfig.yaml" ]; then
+          continue;
+        fi;
+        TALOSCTL_VERSION=$(yq -r '.talosVersion' "$CLUSTER_PATH/talconfig.yaml");
+        echo "Installing talosctl version $TALOSCTL_VERSION for $cluster";
+
+        curl -4 -fsSL "https://github.com/siderolabs/talos/releases/download/${TALOSCTL_VERSION}/talosctl-linux-amd64" -o /usr/local/bin/talosctl;
+        chmod +x /usr/local/bin/talosctl;
+        cd "$CLUSTER_PATH";
+
+
+        echo "--- Decrypting secrets for $cluster ---";
+        sops -d talsecret.sops.yaml > talsecret.yaml;
+
+        echo "--- Validating talos config for $cluster ---";
+        talhelper validate talconfig;
+
+        echo "--- Generating Talos config for $cluster ---";
+        talhelper genconfig;
+
+        echo "--- Generating apply commands for $cluster ---";
+        talhelper gencommand upgrade-k8s > upgrade_k8s.sh;
+
+        echo "--- Applying config to all nodes for $cluster ---";
+        chmod +x upgrade_k8s.sh;
+        sh upgrade_k8s.sh;
+
+        echo "--- Finished cluster $cluster ---";
+
+        cd -;
+      done

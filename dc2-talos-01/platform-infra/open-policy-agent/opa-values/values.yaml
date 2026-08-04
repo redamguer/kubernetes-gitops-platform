@@ -1,0 +1,113 @@
+opa:
+  extraArgs:
+    - "run"
+    - "--server"
+    - "--addr=0.0.0.0:8181"
+    - "--log-level=debug"
+    - "--log-format=json-pretty"
+    -  "--set=decision_logs.console=true"
+    - "--ignore=.*"   
+
+
+
+# Désactive admission controller (Gatekeeper-like)
+admissionController:
+  enabled: false
+
+# Désactive kube-mgmt (pas besoin de sync avec k8s)
+mgmt:
+  enabled: true
+
+  startupProbe:
+    failureThreshold: 5
+    httpGet:
+      path: /health
+      port: 8181 
+      scheme: HTTP
+    initialDelaySeconds: 20
+    successThreshold: 1
+    timeoutSeconds: 10
+
+# bootstrapPolicies:
+#   deny-k8s-group: |-
+#     package httpapi.authz
+#     default allow := true
+#     # allow if {
+#     #   input.method == "GET"
+#     # }
+#     # allow := false if {
+#     #   raw := input.headers["X-Oidc-Groups"][0]    # "[\"k8s\"]"
+#     #   groups := json.unmarshal(raw)               # ["k8s"]
+#     #   groups[_] == "k8s"
+#     # }
+
+
+#     token := t if {
+#       authz := input.headers["Authorization"][0]
+#       startswith(authz, "Bearer ")
+#       t := substring(authz, count("Bearer "), -1)
+#     }
+
+#     jwt_payload := payload if {
+#       [_, payload, _] := io.jwt.decode(token)
+#     }
+
+#     allow if {
+#       groups := jwt_payload.groups
+#       groups[_] == "k8s"
+#     }
+
+#     allow := false if {
+#       groups := jwt_payload.groups
+#       groups[_] == "lptsp"
+#     }
+
+bootstrapPolicies:
+  helpers: |-
+    package auth.helpers
+
+    token := t if {
+      authz := input.headers["Authorization"][0]
+      startswith(authz, "Bearer ")
+      t := substring(authz, count("Bearer "), -1)
+    }
+
+    jwt_payload := payload if {
+      [_, payload, _] := io.jwt.decode(token)
+    }
+
+  allow_k8s: |-
+    package httpapi.authz
+
+    import data.auth.helpers.jwt_payload
+
+    default allow := true
+
+    allow if {
+      jwt_payload.groups[_] == "k8s"
+    }
+
+# Service exposé dans le cluster
+service:
+  type: ClusterIP
+  port: 8181
+
+useHttps: false
+port: 8181
+
+replicas: 1
+
+resources: {}
+
+rbac:
+  create: false
+
+serviceAccount:
+  create: true
+  name: opa
+
+logLevel: debug
+logFormat: json
+
+authz:
+  enabled: false

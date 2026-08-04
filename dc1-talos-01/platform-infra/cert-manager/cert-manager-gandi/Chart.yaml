@@ -1,0 +1,11 @@
+##### Chart pour le webhook ACME -> Gandi
+# Ce chart contient le webhook qui permet à cert-manager d'utiliser Gandi comme
+# provider DNS pour les challenges DNS-01. Vérifiez la compatibilité du webhook
+# avec la version du chart cert-manager déployé.
+apiVersion: v2
+name: &name cert-manager-webhook-gandi
+version: &version 0.6.0
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://sintef.github.io/cert-manager-webhook-gandi

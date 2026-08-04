@@ -1,0 +1,36 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+*.iml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated / decrypted configs (never commit these)
+talhelper_*
+talsecret.yaml
+apply.sh
+upgrade.sh
+upgrade_k8s.sh
+*.bak
+
+# SOPS age keys / secrets
+age.key
+age.txt
+**/talsecret.sops.yaml
+*.sops.tmp
+
+# Environment / local
+.env
+.env.*
+!.env.example
+*.local
+kubeconfig*
+
+# Logs
+*.log

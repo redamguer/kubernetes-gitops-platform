@@ -1,0 +1,6 @@
+## Patch worker: sysctls et paramètres kernel recommandés pour les workloads
+## Ici on augmente `vm.max_map_count` pour des applications (ex: Elasticsearch)
+## qui requièrent un grand nombre de mappages mémoire.
+machine:
+  sysctls:
+    vm.max_map_count: "262144"

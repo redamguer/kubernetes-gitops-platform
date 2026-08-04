@@ -1,0 +1,65 @@
+﻿apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: vip-pool-bgp
+  namespace: metallb-system
+spec:
+  addresses:
+    - 198.51.100.40-198.51.100.99
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: l2-advertisement-bgp-vip
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - vip-pool-bgp
+  nodeSelectors:
+    - matchExpressions:
+        - key: node-role.kubernetes.io/control-plane
+          operator: DoesNotExist
+---
+apiVersion: metallb.io/v1beta1
+kind: BGPAdvertisement
+metadata:
+  name: adv
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - vip-pool-bgp
+  peers:
+    - fw-2
+    - fw-1
+---
+apiVersion: metallb.io/v1beta2
+kind: BGPPeer
+metadata:
+  name: fw-1
+  namespace: metallb-system
+spec:
+  myASN: 64513
+  peerASN: 65010
+  peerAddress: 198.51.100.254    # Firewall 1 IP in DMZ VLAN
+  bfdProfile: fast
+---
+apiVersion: metallb.io/v1beta2
+kind: BGPPeer
+metadata:
+  name: fw-2
+  namespace: metallb-system
+spec:
+  myASN: 64513
+  peerASN: 65020
+  peerAddress: 198.51.100.253    # Firewall 2 IP in DMZ VLAN
+  bfdProfile: fast
+---
+apiVersion: metallb.io/v1beta1
+kind: BFDProfile
+metadata:
+  name: fast
+  namespace: metallb-system
+spec:
+  receiveInterval: 300
+  transmitInterval: 300
+  detectMultiplier: 3

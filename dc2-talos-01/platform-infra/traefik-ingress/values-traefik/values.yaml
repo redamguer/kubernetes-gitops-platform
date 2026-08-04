@@ -1,0 +1,166 @@
+﻿# Configure Network Ports and EntryPoints
+# EntryPoints are the network listeners for incoming traffic.
+ports:
+  # Defines the HTTP entry point named 'web'
+  web:
+    port: 80
+    nodePort: 30000
+    # Instructs this entry point to redirect all traffic to the 'websecure' entry point
+    redirections:
+      entryPoint:
+        to: websecure
+        scheme: https
+        permanent: true
+
+  # Defines the HTTPS entry point named 'websecure'
+  websecure:
+    port: 443
+    nodePort: 30002
+    middlewares:
+      - traefik-ingress-crowdsec@kubernetescrd
+      - traefik-ingress-opa-forward-auth@kubernetescrd
+
+
+# Enables the dashboard in Secure Mode
+api:
+  dashboard: true
+  insecure: false
+
+
+
+# Creates a BasiAuth Middleware and Secret for the Dashboard Security
+extraObjects:
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: dashboard-auth-secret
+    type: kubernetes.io/basic-auth
+    stringData:
+      username: admin
+      password: "<CHANGE_ME>"      # Replace with an Actual Password
+  - apiVersion: traefik.io/v1alpha1
+    kind: Middleware
+    metadata:
+      name: dashboard-auth
+    spec:
+      basicAuth:
+        secret: dashboard-auth-secret
+  # - apiVersion: traefik.io/v1alpha1
+  #   kind: Middleware
+  #   metadata:
+  #     name: crowdsec
+  #   spec:
+  #     plugin:
+  #       crowdsec-bouncer:
+  #         enabled: true
+  #         defaultDecisionSeconds: 60
+  #         remediationStatusCode: 403
+  #         httpTimeoutSeconds: 10
+  #         crowdsecMode: appsec
+  #         crowdsecAppsecEnabled: true
+  #         crowdsecAppsecHost: crowdsec-appsec-service.crowdsec.svc.cluster.local:7422
+  #         crowdsecLapiKey: "mysecretkey12345"
+  #         crowdsecLapiScheme: http
+  #         crowdsecLapiHost: crowdsec-service.crowdsec.svc.cluster.local:8080
+
+        
+
+ingressClass:
+  enabled: true
+
+# Enable Gateway API Provider & Disables the KubernetesIngress provider
+# Providers tell Traefik where to find routing configuration.
+providers:
+  kubernetesIngress:
+    enabled: true
+  kubernetesGateway:
+    enabled: true
+
+## Gateway Listeners
+gateway:
+  listeners:
+    web:           # HTTP listener that matches entryPoint `web`
+      port: 80
+      protocol: HTTP
+      namespacePolicy:
+        from: All
+
+    websecure:         # HTTPS listener that matches entryPoint `websecure`
+      port: 443
+      protocol: HTTPS  # TLS terminates inside Traefik
+      namespacePolicy:
+        from: All
+      mode: Terminate
+      certificateRefs:    
+        # - kind: Secret
+        - name: example-io-tls  # the Secret we created before the installation
+          namespace: default
+          # group: ""
+
+logs:
+  general:
+    format: json
+    level: INFO
+  access:
+    enabled: true
+    format: json
+    fields:
+      headers:
+        defaultmode: keep
+        names:
+          # Drop the Authorization header value
+          Authorization: keep
+
+ingressRoute:
+  dashboard:
+    annotations:
+      external-dns.alpha.kubernetes.io/target: 198.51.100.99
+      dns-internal: ""
+    enabled: true
+    matchRule: Host(`traefik.example.com`)
+    entryPoints:
+      - websecure
+    middlewares:
+      - name: dashboard-auth
+
+service:
+  spec:
+    externalTrafficPolicy: Local
+  annotations:
+    metallb.io/loadBalancerIPs: 198.51.100.99
+
+  ## -- An additional and optional internal Service.
+  ## Same parameters as external Service
+  # internal:
+  #   type: ClusterIP
+  #   # labels: {}
+  #   # annotations: {}
+  #   # spec: {}
+  #   # loadBalancerSourceRanges: []
+  #   # externalIPs: []
+  #   # ipFamilies: [ "IPv4","IPv6" ]
+deployment:
+  replicas: 1
+metrics:
+  prometheus:
+    service:
+      # -- Create a dedicated metrics service to use with ServiceMonitor
+      enabled: false
+    serviceMonitor:
+      # -- Enable optional CR for Prometheus Operator. See EXAMPLES.md for more details.
+      enabled: false
+
+experimental:
+  plugins:
+    crowdsec-bouncer:
+      moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+      version: v1.4.5
+    traefik-oidc-auth:
+      moduleName: "github.com/sevensolutions/traefik-oidc-auth"
+      version: "v0.15.0"
+    open-policy-agent:
+      moduleName: "github.com/unsoon/traefik-open-policy-agent"
+      version: "v1.2.1"
+    correlation-id:
+      moduleName: github.com/killer-djon/traefik-correlation
+      version: v1.3.0

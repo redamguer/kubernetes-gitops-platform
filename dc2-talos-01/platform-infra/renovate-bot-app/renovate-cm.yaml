@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: renovate
+  namespace: renovate
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: renovate-config
+  namespace: renovate
+data:
+  config.json: |
+    {
+      "repositories": ["sysadmin/devops/kubernetes/gitops"],
+      "autodiscover": false,
+      "onboarding": false,
+      "requireConfig": "ignored",
+      "prCreation": "immediate",
+      "enabled": true,
+      "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+      "extends": ["config:recommended"],
+      "dependencyDashboard": true,
+      "prConcurrentLimit": 20,
+      "branchConcurrentLimit": 20,
+      "enabledManagers": ["helm-values", "argocd"],
+      "helm-values": {
+        "fileMatch": ["/platform-infra/.+/values\\.ya?ml$"]
+      },
+      "argocd": {
+        "managerFilePatterns": [
+          "/platform-infra/.+\\.ya?ml$",
+          "!/platform-infra/.+/values\\.ya?ml$"
+        ]
+      },
+      "packageRules": [
+        {
+          "matchManagers": ["argocd"],
+          "matchDatasources": ["helm"]
+        },
+        {
+          "matchUpdateTypes": ["major"],
+          "dependencyDashboardApproval": false,
+          "automerge": false
+        },
+        {
+          "matchUpdateTypes": ["minor"],
+          "dependencyDashboardApproval": false,
+          "automerge": false
+        },
+        {
+          "matchUpdateTypes": ["patch"],
+          "dependencyDashboardApproval": false,
+          "automerge": false
+        }
+      ]
+    }

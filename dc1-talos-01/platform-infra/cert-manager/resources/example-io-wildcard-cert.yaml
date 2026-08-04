@@ -1,0 +1,32 @@
+﻿##### Certificat wildcard pour `*.example.com`
+# Ce `Certificate` est géré par cert-manager et demandera un certificat via
+# le `ClusterIssuer` nommé `letsencrypt-prod` (ACME / Let's Encrypt).
+# Notes :
+# - Le `secretName` contient la clé + cert générés et doit être référencé par les Ingress/IngressRoute.
+# - Namespace : ici `default`. Si plusieurs namespaces consomment ce secret, préférez
+#   soit une copie synchronisée, soit un `Certificate` par namespace selon vos pratiques.
+# - Wildcard : ACME via DNS-01 est requis pour les certificats wildcard.
+
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: example-io
+  namespace: default
+spec:
+  dnsNames:
+  - '*.example.com'
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  secretName: example-io-tls
+  secretTemplate:
+    annotations:
+      reflector.v1.k8s.emberstack.com/reflection-allowed: "true"
+      reflector.v1.k8s.emberstack.com/reflection-allowed-namespaces: ""  # Control destination namespaces
+      reflector.v1.k8s.emberstack.com/reflection-auto-enabled: "true" # Auto create reflection for matching namespaces
+      reflector.v1.k8s.emberstack.com/reflection-auto-namespaces: ""
+
+# Operator notes:
+# - Surveillez les `Order` / `Challenge` CRs produits par cert-manager pour debug.
+# - Évitez d'utiliser la production Let's Encrypt pour des tests : configurez un
+#   ClusterIssuer distinct pointant vers le staging endpoint.

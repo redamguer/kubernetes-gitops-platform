@@ -1,0 +1,10 @@
+##### Chart pour external-dns provider RFC2136 (BIND)
+# Instance dédiée pour la synchronisation DNS vers serveur BIND alternatif (DNS12).
+# À adapter en fonction de la configuration du serveur BIND cible.
+apiVersion: v2
+name: &name external-dns
+version: &version 1.19.0
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://kubernetes-sigs.github.io/external-dns/

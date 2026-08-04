@@ -1,0 +1,40 @@
+# Ceci est l'application ArgoCD pour le cluster dc1-talos-01.
+# Note : cette application est déployée manuellement dans Argo CD comme "root application"
+#       et pointe vers le dossier `dc1-talos-01` du dépôt Gitops.
+
+# API et type
+apiVersion: argoproj.io/v1alpha1   # CRD Argo CD
+kind: Application                   # Objet Argo CD Application
+
+metadata:
+  name: dc1-talos-01-root          # Nom visible dans l'UI/CLI Argo CD
+  namespace: argocd                 # Namespace où Argo CD est installé
+
+spec:
+  project: default                  # Project Argo CD associé (contrôle des destinations et permissions)
+  source:
+    # URL du dépôt Git contenant les manifests/helm charts/etc.
+    # Remplacez par l'URL accessible depuis Argo CD si nécessaire
+    repoURL: git@github.com:redamguer/kubernetes-gitops-platform.git
+    targetRevision: argo_refactor  # branche / tag / commit à suivre
+    path: dc1-talos-01             # chemin relatif dans le repo où se trouvent les ressources à synchroniser
+
+  destination:
+    # `https://kubernetes.default.svc` cible le cluster dans lequel Argo CD s'exécute
+    # Pour déployer vers un autre cluster, remplacez par l'API server du cluster cible
+    server: https://kubernetes.default.svc
+    namespace: argocd               # namespace cible pour la création des ressources (ajustable selon besoin)
+
+  syncPolicy:
+    automated:
+      prune: true                  # supprime les ressources absentes du repo Git lors d'une sync
+      selfHeal: true               # corrige automatiquement les dérives (modifs manuelles)
+
+# Remarques et bonnes pratiques:
+# - Enregistrez `repoURL` dans Argo CD (UI ou `argocd repo add`) avec les credentials appropriés
+#   (clé SSH ou token HTTPS). Argo CD doit pouvoir cloner ce repo.
+# - Vérifiez que le `Project` (ici `default`) autorise la destination (server/namespace) utilisée.
+# - `prune: true` est puissant : validez que le repository contient la source de vérité complète
+#   avant d'activer en production pour éviter des suppressions inattendues.
+# - Pour multi-cluster, configurez le `Project` et utilisez l'URL du cluster cible dans `destination.server`.
+# - Si vous utilisez OIDC/credentials, assurez-vous que Argo CD a accès aux secrets nécessaires.

@@ -1,0 +1,29 @@
+##### RBAC pour le webhook ACME/Gandi
+# ClusterRole minimal nécessaire pour le webhook custom `cert-manager-webhook-gandi`.
+# Ce rôle permet d'interagir avec les CustomResources fournis par le webhook
+# (gandi / gandis/status). Limiter les verbs au strict nécessaire évite l'escalade.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cert-manager-gandi-webhook
+rules:
+  - apiGroups: ["acme.bwolf.me"]
+    resources: ["gandi", "gandis/status"]
+    verbs: ["create", "get", "list", "watch", "update", "patch"]
+---
+# Liaison entre le ClusterRole et le ServiceAccount utilisé par le webhook.
+# S'assurer que le ServiceAccount (`cert-manager-cert-manager`) est celui utilisé
+# par le deployment du webhook ou adapter le sujet en conséquence.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cert-manager-gandi-webhook
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cert-manager-gandi-webhook
+subjects:
+  - kind: ServiceAccount
+    # NB: vérifier le namespace et le nom du SA si le chart cert-manager change
+    name: cert-manager-cert-manager
+    namespace: cert-manager

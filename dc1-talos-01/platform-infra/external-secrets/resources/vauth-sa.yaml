@@ -1,0 +1,44 @@
+##### ServiceAccount et RBAC pour Vault Kubernetes auth
+# Le ServiceAccount `vault-auth` (kube-system) permet à Vault de valider les JWT K8s.
+# La ClusterRoleBinding `system:auth-delegator` autorise la délégation d'authentification.
+# ESO utilise ce SA pour obtenir un JWT K8s qui sera validé par Vault.
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-auth
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-auth
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+- kind: ServiceAccount
+  name: vault-auth
+  namespace: kube-system
+
+# ---
+# #for vault raft
+# apiVersion: v1
+# kind: ServiceAccount
+# metadata:
+#   name: vault-auth-raft
+#   namespace: kube-system
+# ---
+# apiVersion: rbac.authorization.k8s.io/v1
+# kind: ClusterRoleBinding
+# metadata:
+#   name: vault-auth-raft-rb
+# roleRef:
+#   apiGroup: rbac.authorization.k8s.io
+#   kind: ClusterRole
+#   name: system:auth-delegator
+# subjects:
+# - kind: ServiceAccount
+#   name: vault-auth-raft
+#   namespace: kube-system

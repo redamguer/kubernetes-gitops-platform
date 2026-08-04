@@ -1,0 +1,10 @@
+##### Chart pour external-dns provider RFC2136 (BIND)
+# Instance dédiée pour la synchronisation DNS vers serveur BIND via RFC2136/TSIG.
+# Adapter la configuration de clés TSIG si le serveur BIND change.
+apiVersion: v2
+name: &name external-dns
+version: &version 1.19.0
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://kubernetes-sigs.github.io/external-dns/

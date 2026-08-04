@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: opa
+  namespace: argocd
+spec:
+  project: platform-infra
+  sources:
+    - repoURL: 'https://open-policy-agent.github.io/kube-mgmt/charts'
+      chart: opa-kube-mgmt
+      targetRevision: 9.2.1
+      helm:
+        releaseName: opa-kube
+        valueFiles:
+        - $values/platform-infra/open-policy-agent/opa-values/values.yaml
+    - repoURL: 'git@github.com:redamguer/kubernetes-gitops-platform.git'
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: opa
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

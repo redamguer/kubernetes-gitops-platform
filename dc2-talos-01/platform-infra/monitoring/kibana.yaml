@@ -1,0 +1,14 @@
+# apiVersion: kibana.k8s.elastic.co/v1
+# kind: Kibana
+# metadata:
+#   name: prod-kibana
+#   namespace: monitoring
+#   finalizers:
+#     # The default behaviour is foreground cascading deletion
+#     - resources-finalizer.argocd.argoproj.io
+# spec:
+#   version: 9.1.2
+#   count: 1
+#   elasticsearchRef:
+#     name: prod-elasticsearch
+#     namespace: monitoring

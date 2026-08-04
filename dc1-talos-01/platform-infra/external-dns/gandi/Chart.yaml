@@ -1,0 +1,10 @@
+##### Chart pour external-dns provider Gandi
+# Instance dédiée pour la synchronisation DNS vers Gandi (domaines publics).
+# Ne modifiez la version que si vérification de compatibilité avec provider Gandi.
+apiVersion: v2
+name: &name external-dns
+version: &version 1.19.0
+dependencies:
+  - name: *name
+    version: *version 
+    repository: https://kubernetes-sigs.github.io/external-dns/

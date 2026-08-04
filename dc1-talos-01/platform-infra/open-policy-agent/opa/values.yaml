@@ -1,0 +1,196 @@
+# =============================
+# OPA Helm values - Technique & Exploitation
+# =============================
+#
+# Ce fichier configure le déploiement OPA en mode serveur, avec policies bootstrap et désactivation du mode admission controller (pas de Gatekeeper).
+#
+# Notes opérateur :
+# - L'API OPA est exposée sur le port 8181 (ClusterIP)
+# - Les policies sont injectées via la section bootstrapPolicies
+# - Les logs de décision sont activés (console)
+# - kube-mgmt est désactivé (pas de sync CRD)
+# - RBAC minimal, serviceAccount dédié
+# - Hot-reload des policies possible via ConfigMap/volume
+
+opa-kube-mgmt:
+
+  opa:
+    # Arguments de démarrage OPA (mode serveur, logs, etc)
+    extraArgs:
+      - "run"                    # Lance OPA en mode serveur
+      - "--server"               # Active l'API REST
+      - "--addr=0.0.0.0:8181"    # Ecoute sur toutes les interfaces (ClusterIP)
+      - "--log-level=debug"      # Niveau de log détaillé (à baisser en prod)
+      - "--log-format=json-pretty" # Logs lisibles
+      -  "--set=decision_logs.console=true" # Active les logs de décision (audit)
+      - "--ignore=.*"            # Ignore tous les fichiers non policies
+
+
+
+  # Désactive admission controller (Gatekeeper-like)
+  admissionController:
+    enabled: false
+
+  # Admission controller désactivé (pas de validation admission type Gatekeeper)
+  admissionController:
+    enabled: false
+
+  # Désactive kube-mgmt (pas besoin de sync avec k8s)
+  mgmt:
+    enabled: true
+
+  # kube-mgmt désactivé (pas de synchronisation CRD Kubernetes)
+  mgmt:
+    enabled: true
+
+    startupProbe:
+      failureThreshold: 5
+      httpGet:
+        path: /health
+        port: 8181 
+        scheme: HTTP
+      initialDelaySeconds: 20
+      successThreshold: 1
+      timeoutSeconds: 10
+
+    startupProbe:
+      failureThreshold: 5
+      httpGet:
+        path: /health
+        port: 8181 
+        scheme: HTTP
+      initialDelaySeconds: 20
+      successThreshold: 1
+      timeoutSeconds: 10
+
+  # bootstrapPolicies:
+  #   deny-k8s-group: |-
+  #     package httpapi.authz
+  #     default allow := true
+  #     # allow if {
+  #     #   input.method == "GET"
+  #     # }
+  #     # allow := false if {
+  #     #   raw := input.headers["X-Oidc-Groups"][0]    # "[\"k8s\"]"
+  #     #   groups := json.unmarshal(raw)               # ["k8s"]
+  #     #   groups[_] == "k8s"
+  #     # }
+
+
+  #     token := t if {
+  #       authz := input.headers["Authorization"][0]
+  #       startswith(authz, "Bearer ")
+  #       t := substring(authz, count("Bearer "), -1)
+  #     }
+
+  #     jwt_payload := payload if {
+  #       [_, payload, _] := io.jwt.decode(token)
+  #     }
+
+  #     allow if {
+  #       groups := jwt_payload.groups
+  #       groups[_] == "k8s"
+  #     }
+
+  #     allow := false if {
+  #       groups := jwt_payload.groups
+  #       groups[_] == "lptsp"
+  #     }
+
+  bootstrapPolicies:
+    helpers: |-
+      package auth.helpers
+
+      token := t if {
+        authz := input.headers["Authorization"][0]
+        startswith(authz, "Bearer ")
+        t := substring(authz, count("Bearer "), -1)
+      }
+
+      jwt_payload := payload if {
+        [_, payload, _] := io.jwt.decode(token)
+
+  # =============================
+  # Exemples de policies bootstrap (Rego)
+  # =============================
+  #
+  # Ces policies sont chargées au démarrage d'OPA.
+  # Adapter selon les besoins de sécurité (groupes, claims JWT, etc).
+
+      }
+
+    allow_k8s: |-
+
+      # Helper pour extraire le payload JWT du header Authorization
+      package httpapi.authz
+
+      import data.auth.helpers.jwt_payload
+
+      default allow := true
+
+
+      allow if {
+        jwt_payload.groups[_] == "k8s"
+
+      }
+
+
+      # Policy d'autorisation : accès autorisé si le groupe "k8s" est présent dans le JWT
+  # Service exposé dans le cluster
+
+  service:
+
+    type: ClusterIP
+    port: 8181
+
+  # Service OPA exposé uniquement en interne (ClusterIP)
+  service:
+    type: ClusterIP
+    port: 8181
+
+  useHttps: false
+  port: 8181
+
+  # HTTPS désactivé (activer en prod si besoin)
+  useHttps: false
+  port: 8181
+
+  replicas: 1
+
+  # Un seul replica (scaling possible si stateless)
+  replicas: 1
+
+  resources: {}
+
+  # Limites de ressources à ajuster selon la charge
+  resources: {}
+
+  rbac:
+    create: false
+
+  # RBAC minimal (adapter selon le scope d'accès OPA)
+  rbac:
+    create: false
+
+  serviceAccount:
+    create: true
+    name: opa
+
+  # ServiceAccount dédié pour OPA
+  serviceAccount:
+    create: true
+    name: opa
+
+  logLevel: debug
+  logFormat: json
+
+  # Logs détaillés (debug/json)
+  logLevel: debug
+  logFormat: json
+
+  authz:
+    enabled: false
+
+  # Authz désactivé (activer si besoin d'un endpoint d'autorisation dédié)
+  authz:
+    enabled: false

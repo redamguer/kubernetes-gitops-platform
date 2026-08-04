@@ -1,0 +1,21 @@
+﻿apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    dns-internal: ""
+  name: prometheus-httproute
+spec:
+  hostnames:
+    - prometheus-dc1.example.com
+  parentRefs:
+    - name: traefik-gateway
+      namespace: traefik
+      sectionName: websecure
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: monitoring-prometheus-graf-prometheus
+          port: 9090

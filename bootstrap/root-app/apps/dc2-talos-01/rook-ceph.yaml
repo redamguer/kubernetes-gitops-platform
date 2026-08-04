@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rook-ceph-main
+  namespace: argocd
+spec:
+  project: platform-infra
+  source:
+    repoURL: git@github.com:redamguer/kubernetes-gitops-platform.git
+    targetRevision: main
+    path: platform-infra/rook-ceph
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rook-ceph
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true

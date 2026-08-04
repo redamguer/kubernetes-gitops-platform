@@ -1,0 +1,14 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: auth-chain
+  namespace: default
+spec:
+  chain:
+    middlewares:
+      - name: oidc
+      - name: opa-auth
+      
+# Operator notes:
+# - Ce fichier chaine le middleware OIDC Avant OPA (authn -> authz).
+# - L'ordre des middlewares est important : vérifier que oidc produit les headers nécessaires pour OPA.

@@ -1,0 +1,27 @@
+installCRDs: true
+replicaCount: 2
+leaderElect: true
+
+serviceAccount:
+  create: true
+  name: eso-sa   
+
+serviceMonitor:
+  enabled: true
+  namespace: monitoring   #ns pour prometheus operator!
+  additionalLabels:
+    release: kube-prometheus-stack   
+
+grafanaDashboard:
+  enabled: true
+  sidecarLabel: grafana_dashboard
+  sidecarLabelValue: "1"
+  annotations:
+    grafana_folder: "ESO"
+
+metrics:
+  listen:
+    port: 8080
+  service:
+    enabled: true
+    port: 8080

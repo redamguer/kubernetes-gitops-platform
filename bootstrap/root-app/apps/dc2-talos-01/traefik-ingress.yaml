@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik-ingress-controller
+  namespace: argocd
+  finalizers:
+    # The default behaviour is foreground cascading deletion
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-infra
+  source:
+    repoURL: git@github.com:redamguer/kubernetes-gitops-platform.git
+    targetRevision: main
+    path: platform-infra/traefik-ingress
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik-ingress
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,69 @@
+# apiVersion: batch/v1
+# kind: CronJob
+# metadata:
+#   name: renovate-bot
+#   namespace: renovate
+# spec:
+#   # schedule: "*/1 * * * *"   # toutes les minutes
+#   schedule: "0 1 * * *"   # tous les jours à 01h00
+#   concurrencyPolicy: Forbid
+#   jobTemplate:
+#     spec:
+#       template:
+#         spec:
+#           serviceAccountName: renovate
+#           restartPolicy: Never
+#           containers:
+#             - name: renovate
+#               image: ghcr.io/renovatebot/renovate:41.116.1
+#               args: ["renovate"] 
+#               env:
+#                 - name: LOG_LEVEL
+#                   value: "debug"
+#                 - name: RENOVATE_CONFIG_FILE
+#                   value: "/config/config.json"
+#               volumeMounts:
+#                 - name: renovate-config
+#                   mountPath: /config
+#           volumes:
+#             - name: renovate-config
+#               secret:
+#                 secretName: renovate-config
+
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate-bot
+  namespace: renovate
+spec:
+  schedule: "0 1 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: renovate
+          restartPolicy: Never
+          containers:
+            - name: renovate
+              image: ghcr.io/renovatebot/renovate:41.116.1
+              args:
+                - sysadmin/devops/kubernetes/gitops
+              envFrom:
+                - secretRef:
+                    name: renovate-env
+              env:
+                - name: RENOVATE_CONFIG_FILE
+                  value: "/opt/renovate/config.json"
+              volumeMounts:
+                - name: renovate-config
+                  mountPath: /opt/renovate
+                - name: work-volume
+                  mountPath: /tmp/renovate
+          volumes:
+            - name: renovate-config
+              configMap:
+                name: renovate-config
+            - name: work-volume
+              emptyDir: {}
+

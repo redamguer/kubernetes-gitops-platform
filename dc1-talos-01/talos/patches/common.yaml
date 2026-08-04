@@ -1,0 +1,51 @@
+## Talos patch - common.yaml
+## Ce fichier contient des patches appliqués lors du provisionning Talos.
+## Les commentaires ci-dessous expliquent chaque section et les options utilisées.
+
+machine:
+  features:
+    kubePrism:
+      enabled: true    # Activation du module kubePrism
+      port: 7445       # Port d'écoute pour kubePrism
+  logging:
+    destinations:
+      - endpoint: "udp://<REDACTED_IP>:12345/"  # Endpoint distant pour l'envoi des logs (UDP)
+        format: "json_lines"                  # Format des logs envoyés
+  kubelet:
+    extraArgs:
+      rotate-server-certificates: true  # Active la rotation automatique des certificats serveur kubelet : https://docs.siderolabs.com/kubernetes-guides/monitoring-and-observability/deploy-metrics-server
+
+cluster:
+  discovery:
+    enabled: false   # Désactive la découverte automatique (utiliser configuration explicite)
+  network:
+    cni:
+      name: none     # Pas de CNI installé par défaut ici (flannel par defaut); géré séparément (cilium)
+  proxy:
+    disabled: true   # Désactive le mécanisme proxy Talos si non requis (remplacé par cilium)
+  extraManifests:
+    - https://raw.githubusercontent.com/alex1989hu/kubelet-serving-cert-approver/main/deploy/standalone-install.yaml
+      # manifeste pour installation du contrôleur approbateur des certificats kubelet
+    - https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+      # metrics-server pour récupérer les métriques du cluster
+  inlineManifests:
+    - name: oidc-k8s-group-admin
+      # Ce manifeste inline crée un ClusterRoleBinding donnant les droits `cluster-admin`
+      # au groupe OIDC `oidc:k8s`(Authentik configuration).
+      contents: |
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: ClusterRoleBinding
+        metadata:
+          name: oidc-k8s-group-admin
+        roleRef:
+          apiGroup: rbac.authorization.k8s.io
+          kind: ClusterRole
+          name: cluster-admin
+        subjects:
+        - apiGroup: rbac.authorization.k8s.io
+          kind: Group
+          name: oidc:k8s
+
+# Remarques :
+# - Validez les URLs dans `extraManifests` (accès réseau depuis les noeuds).
+# - Remplacez/ajustez le groupe OIDC si votre IdP utilise un nom différent.
